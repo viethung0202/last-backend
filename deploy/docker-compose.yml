@@ -1,0 +1,43 @@
+# Phase 7: NGINX load balancer in front of N stateless API instances, one PostgreSQL.
+#   docker compose -f deploy/docker-compose.yml up -d --build --scale api=3
+#   LB_METHOD="least_conn;" docker compose -f deploy/docker-compose.yml up -d nginx   # switch algorithm (empty = round robin)
+name: hula-lb
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: hula, POSTGRES_PASSWORD: hula, POSTGRES_DB: hula }
+    command: postgres -c max_connections=200
+    cpuset: "0,1" # load test: core 0 (both threads) for the DB, cores 1..3 for API replicas, core 4 + CPU 11 for k6, CPU 10 for NGINX
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: pg_isready -U hula, interval: 2s, retries: 30 }
+
+  migrate:
+    build: ..
+    command: npx prisma migrate deploy
+    environment: &env
+      DATABASE_URL: postgresql://hula:hula@postgres:5432/hula?connection_limit=10
+      DIRECT_URL: postgresql://hula:hula@postgres:5432/hula
+      JWT_SECRET: load-test-only
+      ROOT_DOMAIN: localhost
+    depends_on: { postgres: { condition: service_healthy } }
+
+  api:
+    build: ..
+    environment: *env
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    # CPU pinning: test/load/run.sh gives each replica its own physical core (cpuset), see the note there.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 2s
+      retries: 30
+
+  nginx:
+    image: nginx:alpine
+    cpuset: "10"
+    environment: { LB_METHOD: "${LB_METHOD:-}" }
+    volumes: [./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro]
+    ports: ["8080:80"]
+    depends_on: { api: { condition: service_healthy } }
+
+volumes:
+  pgdata:

@@ -41,6 +41,7 @@ model Store {
   paymentMethods StorePaymentMethod[]
   discounts      Discount[]
   pages          Page[]
+  aiJobs         AiJob[]
 }
 
 enum StoreStatus {
@@ -401,4 +402,32 @@ model PlatformSetting {
   key       String   @id
   value     Json
   updatedAt DateTime @updatedAt
+}
+
+enum AiJobStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+// One "generate a page from a brief" request. A worker in the API process calls the AI service and
+// stores the page JSON (same shape as Page.draft) in `result`. storeId null = platform admin job whose
+// result becomes an (unpublished) Template named templateName.
+model AiJob {
+  id           String      @id @default(cuid())
+  storeId      String?
+  store        Store?      @relation(fields: [storeId], references: [id])
+  brief        String
+  images       Json?
+  templateName String?
+  status       AiJobStatus @default(PENDING)
+  result       Json?
+  error        String?
+  createdAt    DateTime    @default(now())
+  startedAt    DateTime?
+  finishedAt   DateTime?
+
+  @@index([storeId, createdAt])
+  @@index([status, createdAt])
 }

@@ -5,6 +5,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { StoreModule } from './store/store.module';
 import { ProductModule } from './product/product.module';
 import { AuthModule } from './auth/auth.module';
+import { AiModule } from './ai/ai.module';
 import { OrderModule } from './order/order.module';
 import { CollectionModule } from './collection/collection.module';
 import { CatalogModule } from './catalog/catalog.module';
@@ -21,6 +22,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
     AuthModule,
     StoreModule,
     ProductModule,
+    AiModule,
     OrderModule,
     CollectionModule,
     CatalogModule,

@@ -18,6 +18,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { MerchantAuthGuard } from '../auth/merchant-auth.guard';
+import { AiService } from '../ai/ai.service';
 import { PageService } from '../page/page.service';
 import { VnpayConfig } from '../payment/vnpay';
 import { PrismaService } from '../prisma/prisma.service';
@@ -54,6 +55,7 @@ export class PlatformController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly pages: PageService,
+    private readonly ai: AiService,
   ) {}
 
   @Get('stats')
@@ -104,6 +106,20 @@ export class PlatformController {
       select: { id: true, email: true, name: true, createdAt: true, memberships: { select: { role: true, store: { select: { slug: true, name: true, status: true } } } } },
     });
     return users.map(({ memberships, ...u }) => ({ ...u, stores: memberships.map((m) => ({ ...m.store, role: m.role })) }));
+  }
+
+  // Generate a template from a brief: the result lands as an unpublished AI template (review it, then publish).
+  @Post('ai/templates')
+  generateTemplate(@Body() body: { name?: string; brief?: string; images?: { hero?: string; story?: string } }) {
+    const name = body.name?.trim();
+    if (!name) throw new BadRequestException('name is required');
+    return this.ai.create(null, body, name);
+  }
+
+  // Recent template jobs (store-less), so failures are visible.
+  @Get('ai/templates')
+  templateJobs() {
+    return this.ai.list(null);
   }
 
   @Get('templates')

@@ -102,7 +102,11 @@ export class OrderService {
 
     const priced = await this.price(this.prisma, storeId, items, input.discountCode, true);
     // GHN quote by address (store connected to GHN) or the store's flat fee; quoted before the transaction
-    const shipping = await this.shipping.forOrder(storeId, input, priced.weight);
+    const shipping = await this.shipping.forOrder(storeId, { ...input, guestName, shippingPhone }, {
+      weight: priced.weight,
+      name: priced.orderItems.map((i) => i.productNameSnapshot).join(', ').slice(0, 512),
+      value: priced.subtotal.toNumber(),
+    });
     priced.shippingFee = new Prisma.Decimal(shipping.shippingFee);
     priced.total = priced.total.plus(priced.shippingFee);
 

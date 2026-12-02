@@ -4,7 +4,11 @@ import { PrismaService } from '../prisma/prisma.service';
 
 type Ghn = { token: string; shopId: number };
 type Place = { id: number; name: string };
-export type ShippingInput = { shippingAddress?: string; provinceId?: number; wardId?: number };
+export type ShippingInput = { shippingAddress?: string; provinceId?: number; wardId?: number; guestName?: string; shippingPhone?: string };
+type Parcel = {
+  name: string | null; phone: string; address: string; ward: string; province: string; codAmount: number;
+  items: Array<{ name: string; quantity: number; price: number; weight: number }>;
+};
 
 const DAY = 24 * 3600_000;
 
@@ -48,7 +52,9 @@ export class ShippingService {
   }
 
   // Shipping fields for a new storefront order: GHN quote by address, or the flat fee.
-  async forOrder(storeId: string, input: ShippingInput, weight: number) {
+  // `cart` is only used to ask GHN whether it would accept the parcel (see below).
+  async forOrder(storeId: string, input: ShippingInput, cart: { weight: number; name: string; value: number }) {
+    const { weight } = cart;
     const store = await this.prisma.store.findUniqueOrThrow({ where: { id: storeId }, select: { shippingFee: true, ghn: true } });
     const street = input.shippingAddress?.trim();
     if (!street) {
@@ -58,9 +64,23 @@ export class ShippingService {
       return { shippingFee: store.shippingFee, shippingAddress: street };
     }
     const { fee, province, ward } = await this.ghnFee(store.ghn, input, weight);
+    const address = `${street}, ${ward.name}, ${province.name}`;
+    // The fee API accepts any street, but booking checks that the street lies in the ward ("To address
+    // conflict"). Ask now (preview books nothing) so the shopper fixes it, not the merchant after payment.
+    try {
+      await this.call(store.ghn, '/v2/shipping-order/preview', this.parcel({
+        name: input.guestName ?? null, phone: input.shippingPhone ?? '', address, ward: ward.name, province: province.name, codAmount: 0,
+        items: [{ name: cart.name, quantity: 1, price: Math.round(cart.value), weight }],
+      }));
+    } catch (e) {
+      if (e instanceof BadRequestException && /address conflict/i.test(e.message)) {
+        throw new BadRequestException(`GHN cannot find "${street}" in ${ward.name}. Check the house number and street.`);
+      }
+      throw e;
+    }
     return {
       shippingFee: fee,
-      shippingAddress: `${street}, ${ward.name}, ${province.name}`,
+      shippingAddress: address,
       shippingProvince: province.name,
       shippingWard: ward.name,
       shippingWardId: ward.id,
@@ -105,7 +125,7 @@ export class ShippingService {
     order: {
       id: string; guestName: string | null; shippingPhone: string | null; shippingAddress: string | null;
       shippingWard: string | null; shippingProvince: string | null; codAmount: number;
-      items: Array<{ name: string; quantity: number; price: number; weight: number }>;
+      items: Parcel['items'];
     },
   ) {
     const ghn = await this.requireGhn(storeId);
@@ -114,21 +134,31 @@ export class ShippingService {
     }
     const data = await this.call<{ order_code: string; total_fee: number }>(ghn, '/v2/shipping-order/create', {
       client_order_code: order.id,
-      payment_type_id: 1,
-      required_note: 'CHOXEMHANGKHONGTHU',
-      to_name: order.guestName ?? 'Customer',
-      to_phone: order.shippingPhone,
-      to_address: order.shippingAddress,
-      to_ward_name: order.shippingWard,
-      to_province_name: order.shippingProvince,
-      is_new_to_address: true,
-      cod_amount: order.codAmount,
-      service_type_id: 2,
-      weight: Math.max(1, order.items.reduce((sum, i) => sum + i.weight * i.quantity, 0)),
-      content: order.items.map((i) => `${i.name} x${i.quantity}`).join(', ').slice(0, 2000),
-      items: order.items.map((i) => ({ name: i.name.slice(0, 512), quantity: i.quantity, price: i.price, weight: i.weight })),
+      ...this.parcel({
+        name: order.guestName, phone: order.shippingPhone, address: order.shippingAddress,
+        ward: order.shippingWard, province: order.shippingProvince, codAmount: order.codAmount, items: order.items,
+      }),
     });
     return { trackingCode: data.order_code, fee: data.total_fee };
+  }
+
+  // Body shared by /preview and /create.
+  private parcel(p: Parcel) {
+    return {
+      payment_type_id: 1,
+      required_note: 'CHOXEMHANGKHONGTHU',
+      to_name: p.name ?? 'Customer',
+      to_phone: p.phone,
+      to_address: p.address,
+      to_ward_name: p.ward,
+      to_province_name: p.province,
+      is_new_to_address: true,
+      cod_amount: p.codAmount,
+      service_type_id: 2,
+      weight: Math.max(1, p.items.reduce((sum, i) => sum + i.weight * i.quantity, 0)),
+      content: p.items.map((i) => `${i.name} x${i.quantity}`).join(', ').slice(0, 2000),
+      items: p.items.map((i) => ({ name: i.name.slice(0, 512), quantity: i.quantity, price: i.price, weight: i.weight })),
+    };
   }
 
   async shipmentStatus(storeId: string, trackingCode: string) {

@@ -52,7 +52,10 @@ Q="{\"provinceId\":1000001,\"wardId\":1003506,\"shippingAddress\":\"12 Nguyen Hu
 O='{"guestEmail":"g@x.com","guestName":"G","shippingPhone":"0901234567","shippingAddress":"12 Nguyen Hue","provinceId":1000001,"wardId":WARD,"items":[{"variantId":"'$V'","quantity":2}]}'
 [ "$(req "$S/orders" "${json[@]}" -d "${O/WARD/1001001}")" = 400 ] || fail "ward from another province accepted"
 [ "$(req "$S/orders" "${json[@]}" -d "${O/,\"wardId\":WARD/}")" = 400 ] || fail "order without ward"
+# street not in the ward: GHN would refuse the booking, so the order is refused now (nothing reserved)
+[ "$(req "$S/orders" "${json[@]}" -d "$(echo "${O/WARD/1003506}" | sed 's/12 Nguyen Hue/999 Nowhere/')")" = 400 ] && body | grep -q 'Check the house number' || fail "address conflict accepted $(body)"
 [ "$(req "$S/orders" "${json[@]}" -d "${O/WARD/1003506}")" = 201 ] || fail "order $(body)"
+[ "$(curl -s localhost:4997/mock/previews | jq .data)" = 1 ] || fail "order not checked with GHN preview"
 [ "$(body | jq -r '[.shippingFee,.total,.payments[0].amount]|join(",")')" = "35000,235000,235000" ] || fail "order totals $(body)"
 [ "$(body | jq -r '[.shippingAddress,.shippingWard,.shippingProvince,.shippingWardId]|join("|")')" = "12 Nguyen Hue, Phường Sài Gòn, Hồ Chí Minh|Phường Sài Gòn|Hồ Chí Minh|1003506" ] || fail "order address $(body)"
 

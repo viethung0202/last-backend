@@ -19,7 +19,7 @@ export default function () {
   check(http.get(`${S}/products`, { tags: { name: 'list' } }), { list: (r) => r.status === 200 })
   check(http.get(`${S}/products/${p.id}`, { tags: { name: 'detail' } }), { detail: (r) => r.status === 200 })
   if (Math.random() < Number(__ENV.ORDER_RATE ?? 0.1)) {
-    const body = JSON.stringify({ guestEmail: 'k6@t.test', guestName: 'K6', items: [{ variantId: p.variant, quantity: 1 }] })
+    const body = JSON.stringify({ guestEmail: 'k6@t.test', guestName: 'K6', shippingPhone: '0901234567', shippingAddress: '1 Le Loi, Ben Thanh, Ho Chi Minh', items: [{ variantId: p.variant, quantity: 1 }] })
     const r = http.post(`${S}/orders`, body, { headers: { 'content-type': 'application/json' }, tags: { name: 'order' } })
     check(r, { order: (r) => r.status === 201 })
   }

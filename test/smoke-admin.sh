@@ -58,7 +58,7 @@ variant=$(body | jq -r '.variants[0].id')
 [ "$(req "$S/products")" = 200 ] && [ "$(body | jq '.[0].collections | length')" = 0 ] || fail "product kept, unlinked"
 
 # customers from checkout
-order() { req "$S/orders" "${json[@]}" -d "{\"guestEmail\":\"$1\",\"guestName\":\"Lan\",\"items\":[{\"variantId\":\"$variant\",\"quantity\":1}]}"; }
+order() { req "$S/orders" "${json[@]}" -d "{\"guestEmail\":\"$1\",\"guestName\":\"Lan\",\"shippingPhone\":\"0901234567\",\"shippingAddress\":\"1 Le Loi, Ben Thanh\",\"items\":[{\"variantId\":\"$variant\",\"quantity\":1}]}"; }
 [ "$(order Lan@x.com)" = 201 ] && [ "$(order lan@x.com)" = 201 ] || fail "orders $(body)"
 [ "$(req "$S/customers" "${stf[@]}")" = 200 ] || fail "list customers"
 [ "$(body | jq -r '.[0] | "\(.email) \(.orderCount) \(.totalSpent)"')" = "lan@x.com 2 20" ] || fail "customer stats $(body)"

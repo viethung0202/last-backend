@@ -46,10 +46,23 @@ req "$S/discounts" "${D[@]}" -d '{"code":"MIN","type":"FIXED","value":50000,"min
 [ "$(req "$S/discounts/validate" "${json[@]}" -d '{"code":"MIN","subtotal":"100"}')" = 400 ] || fail "min subtotal"
 [ "$(req "$S/discounts" )" = 401 ] || fail "discount list public"
 
-# --- checkout with discount: 2 x 100000 - 10% = 180000
-ORD='{"guestEmail":"c@x.com","guestName":"C","paymentMethod":"COD","discountCode":"sale10","items":[{"variantId":"'$V1'","quantity":2}]}'
+# --- shipping: flat store fee, delivery fields required
+[ "$(req -X PATCH "$S" "${D[@]}" -d '{"shippingFee":-1}')" = 400 ] || fail "negative shipping fee"
+[ "$(req -X PATCH "$S" "${D[@]}" -d '{"shippingFee":30000}')" = 200 ] && [ "$(body | jq -r .shippingFee)" = 30000 ] || fail "set shipping fee $(body)"
+NOPHONE='{"guestEmail":"c@x.com","guestName":"C","shippingAddress":"1 Le Loi","items":[{"variantId":"'$V1'","quantity":1}]}'
+[ "$(req "$S/orders" "${json[@]}" -d "$NOPHONE")" = 400 ] || fail "order without phone"
+[ "$(req "$S/orders" "${json[@]}" -d "${NOPHONE/1 Le Loi/x\",\"shippingPhone\":\"abc}")" = 400 ] || fail "bad phone accepted"
+
+# --- checkout with discount + shipping: 2 x 100000 - 10% + 30000 = 210000
+ORD='{"guestEmail":"c@x.com","guestName":"C","shippingPhone":"0901234567","shippingAddress":"1 Le Loi, Ben Thanh","paymentMethod":"COD","discountCode":"sale10","items":[{"variantId":"'$V1'","quantity":2}]}'
 [ "$(req "$S/orders" "${json[@]}" -d "$ORD")" = 201 ] || fail "checkout $(body)"
-[ "$(body | jq -r '[.subtotal,.discountAmount,.total]|join(",")')" = "200000,20000,180000" ] || fail "totals $(body)"
+[ "$(body | jq -r '[.subtotal,.discountAmount,.shippingFee,.total,.payments[0].amount]|join(",")')" = "200000,20000,30000,210000,210000" ] || fail "totals $(body)"
+OID=$(body | jq -r .id)
+[ "$(req -X PATCH "$S/orders/$OID/shipment" "${json[@]}" -d '{"carrier":"GHN","trackingCode":"X1"}')" = 401 ] || fail "shipment without auth"
+[ "$(req -X PATCH "$S/orders/$OID/shipment" "${D[@]}" -d '{"carrier":"GHN"}')" = 400 ] || fail "shipment without tracking"
+[ "$(req -X PATCH "$S/orders/$OID/shipment" "${D[@]}" -d '{"carrier":"GHN","trackingCode":"GHN123"}')" = 200 ] || fail "ship $(body)"
+[ "$(body | jq -r '[.status,.carrier,.trackingCode]|join(",")')" = "SHIPPED,GHN,GHN123" ] || fail "shipped $(body)"
+[ "$(req "$S/orders/$OID?email=c@x.com")" = 200 ] && [ "$(body | jq -r '[.trackingCode,.shippingAddress]|join(",")')" = "GHN123,1 Le Loi, Ben Thanh" ] || fail "guest sees tracking $(body)"
 [ "$(req "$S/orders" "${json[@]}" -d "$ORD")" = 400 ] || fail "usage limit not enforced"
 [ "$(req "$S/products/$PID")" = 200 ] && [ "$(body | jq '.variants[]|select(.sku=="T-S")|.stock')" = 3 ] || fail "stock after order"
 

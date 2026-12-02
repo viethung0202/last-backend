@@ -64,8 +64,8 @@ export class StoreService {
     return memberships.map(({ store, role }) => ({ ...store, role }));
   }
 
-  update(storeId: string, data: { name?: string; currency?: string }) {
-    const patch: { name?: string; currency?: string } = {};
+  update(storeId: string, data: { name?: string; currency?: string; shippingFee?: number | string }) {
+    const patch: { name?: string; currency?: string; shippingFee?: number } = {};
     if (data.name !== undefined) {
       patch.name = data.name.trim();
       if (!patch.name) {
@@ -76,6 +76,12 @@ export class StoreService {
       patch.currency = data.currency.trim().toUpperCase();
       if (!/^[A-Z]{3}$/.test(patch.currency)) {
         throw new BadRequestException('currency must be a 3-letter ISO code');
+      }
+    }
+    if (data.shippingFee !== undefined) {
+      patch.shippingFee = Number(data.shippingFee);
+      if (!Number.isFinite(patch.shippingFee) || patch.shippingFee < 0) {
+        throw new BadRequestException('shippingFee must be 0 or more');
       }
     }
     return this.prisma.store.update({

@@ -15,6 +15,7 @@ import { DiscountModule } from './discount/discount.module';
 import { PageModule } from './page/page.module';
 import { PlatformModule } from './platform/platform.module';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { ShippingModule } from './shipping/shipping.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
     DiscountModule,
     PageModule,
     PlatformModule,
+    ShippingModule,
   ],
   controllers: [AppController],
   providers: [AppService],

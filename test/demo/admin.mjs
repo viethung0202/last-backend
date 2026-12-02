@@ -55,9 +55,21 @@ await step('Merchant đăng nhập, xem 2 đơn', async () => {
   await p.getByText('VNPAY · SUCCEEDED').waitFor({ timeout: 10000 })
   await p.getByText('COD · PENDING').first().waitFor()
 })
-await step('Đơn VNPAY: PAID -> SHIPPED', async () => {
+await step('Đơn VNPAY: giao hàng -> SHIPPED', async () => {
   const card = p.locator('.order-card', { hasText: 'VNPAY · SUCCEEDED' })
-  await card.locator('select').selectOption('SHIPPED')
+  await card.getByRole('button', { name: 'Items' }).click()
+  await card.getByText('Ship to:').waitFor()
+  const ghn = card.getByRole('button', { name: 'Create GHN shipment' })
+  if (await ghn.isVisible()) { // store ships with GHN: book the parcel on GHN's test environment
+    await ghn.click()
+    await card.getByText(/GHN \S+ · ready.to.pick/).waitFor({ timeout: 20000 })
+    await card.getByRole('button', { name: 'Sync status' }).click()
+    await p.getByText(/GHN status: /).waitFor({ timeout: 15000 })
+    return
+  }
+  await card.getByLabel('Carrier').selectOption('GHN')
+  await card.getByPlaceholder('Tracking code').fill('GHNDEMO123')
+  await card.getByRole('button', { name: 'Mark shipped' }).click()
   await p.waitForFunction(() => [...document.querySelectorAll('.order-card select')].some((s) => s.value === 'SHIPPED'))
 })
 await step('Platform admin khoá store', async () => {

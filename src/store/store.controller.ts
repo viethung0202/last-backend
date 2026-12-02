@@ -65,7 +65,7 @@ export class StoreSettingsController {
 
   @Patch()
   @UseGuards(StoreOwnerGuard)
-  update(@CurrentStore() store: StoreRef, @Body() body: { name?: string; currency?: string }) {
+  update(@CurrentStore() store: StoreRef, @Body() body: { name?: string; currency?: string; shippingFee?: number | string }) {
     return this.storeService.update(store.id, body);
   }
 

@@ -21,15 +21,17 @@ model User {
 }
 
 model Store {
-  id        String      @id @default(cuid())
-  slug      String      @unique
-  name      String
+  id          String      @id @default(cuid())
+  slug        String      @unique
+  name        String
   // ISO 4217 code; prices are Decimal(12,2) in this currency
-  currency  String      @default("VND")
-  theme     Json?
+  currency    String      @default("VND")
+  theme       Json?
   // SUSPENDED (by platform admin): storefront and checkout are closed, merchants can still sign in
-  status    StoreStatus @default(ACTIVE)
-  createdAt DateTime    @default(now())
+  status      StoreStatus @default(ACTIVE)
+  // flat fee added to every storefront order (0 = free shipping)
+  shippingFee Decimal     @default(0) @db.Decimal(12, 2)
+  createdAt   DateTime    @default(now())
 
   members        StoreMember[]
   domains        StoreDomain[]
@@ -42,6 +44,17 @@ model Store {
   discounts      Discount[]
   pages          Page[]
   aiJobs         AiJob[]
+  ghn            StoreGhn?
+}
+
+// The store's own GHN (Giao Hang Nhanh) account. Its own table so the token never rides along
+// on a store row; present = shipping fees are quoted by GHN, absent = Store.shippingFee.
+model StoreGhn {
+  storeId   String   @id
+  store     Store    @relation(fields: [storeId], references: [id])
+  token     String
+  shopId    Int
+  createdAt DateTime @default(now())
 }
 
 enum StoreStatus {
@@ -123,6 +136,8 @@ model Product {
   seoTitle       String?
   seoDescription String?
   status         ProductStatus @default(DRAFT)
+  // grams per unit, for carrier quotes. ponytail: per product, not per variant
+  weight         Int           @default(500)
   createdAt      DateTime      @default(now())
 
   images      ProductImage[]
@@ -223,20 +238,34 @@ enum OrderStatus {
 }
 
 model Order {
-  id             String      @id @default(cuid())
-  storeId        String
-  store          Store       @relation(fields: [storeId], references: [id])
-  customerId     String?
-  customer       Customer?   @relation(fields: [customerId], references: [id])
-  guestEmail     String?
-  guestName      String?
-  status         OrderStatus @default(PENDING)
-  subtotal       Decimal     @default(0) @db.Decimal(12, 2)
-  discountCode   String?
-  discountAmount Decimal     @default(0) @db.Decimal(12, 2)
-  total          Decimal     @db.Decimal(12, 2)
-  note           String?
-  createdAt      DateTime    @default(now())
+  id               String      @id @default(cuid())
+  storeId          String
+  store            Store       @relation(fields: [storeId], references: [id])
+  customerId       String?
+  customer         Customer?   @relation(fields: [customerId], references: [id])
+  guestEmail       String?
+  guestName        String?
+  status           OrderStatus @default(PENDING)
+  subtotal         Decimal     @default(0) @db.Decimal(12, 2)
+  discountCode     String?
+  discountAmount   Decimal     @default(0) @db.Decimal(12, 2)
+  // subtotal - discount + shippingFee
+  total            Decimal     @db.Decimal(12, 2)
+  note             String?
+  // recipient is guestName; drafts may leave these empty
+  shippingPhone    String?
+  shippingAddress  String?
+  // GHN stores only: the 2-level address (province, ward) the carrier needs
+  shippingProvince String?
+  shippingWard     String?
+  shippingWardId   Int?
+  shippingFee      Decimal     @default(0) @db.Decimal(12, 2)
+  // filled by the merchant when handing the parcel to a carrier
+  carrier          String?
+  trackingCode     String?
+  // carrier's own status (GHN: ready_to_pick, delivering, delivered, cancel...)
+  shippingStatus   String?
+  createdAt        DateTime    @default(now())
 
   items    OrderItem[]
   payments Payment[]

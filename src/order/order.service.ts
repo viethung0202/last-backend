@@ -7,10 +7,16 @@ import { Discount, OrderStatus, PaymentMethod, PaymentStatus, Prisma, ProductSta
 import { DiscountService } from '../discount/discount.service';
 import { PaymentService } from '../payment/payment.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ShippingService } from '../shipping/shipping.service';
 
 type CreateOrderInput = {
   guestEmail?: string;
   guestName?: string;
+  shippingPhone?: string;
+  shippingAddress?: string;
+  // GHN stores: ids from GET /stores/:slug/shipping/provinces and /wards
+  provinceId?: number;
+  wardId?: number;
   paymentMethod?: PaymentMethod;
   discountCode?: string;
   // VNPAY only: storefront page VNPAY redirects back to
@@ -40,7 +46,10 @@ type Priced = {
   subtotal: Prisma.Decimal;
   discount: Discount | null;
   discountAmount: Prisma.Decimal;
+  shippingFee: Prisma.Decimal;
   total: Prisma.Decimal;
+  // grams, for the carrier quote
+  weight: number;
 };
 
 @Injectable()
@@ -49,6 +58,7 @@ export class OrderService {
     private readonly prisma: PrismaService,
     private readonly payments: PaymentService,
     private readonly discounts: DiscountService,
+    private readonly shipping: ShippingService,
   ) {}
 
   findAllForStore(storeId: string) {
@@ -79,6 +89,7 @@ export class OrderService {
     const storeId = store.id;
     const guestEmail = this.requiredEmail(input.guestEmail);
     const guestName = this.requiredText(input.guestName, 'guestName');
+    const shippingPhone = this.requiredPhone(input.shippingPhone);
     const paymentMethod = input.paymentMethod ?? PaymentMethod.COD;
     if (!Object.values(PaymentMethod).includes(paymentMethod)) {
       throw new BadRequestException('paymentMethod must be COD or VNPAY');
@@ -90,6 +101,10 @@ export class OrderService {
     }
 
     const priced = await this.price(this.prisma, storeId, items, input.discountCode, true);
+    // GHN quote by address (store connected to GHN) or the store's flat fee; quoted before the transaction
+    const shipping = await this.shipping.forOrder(storeId, input, priced.weight);
+    priced.shippingFee = new Prisma.Decimal(shipping.shippingFee);
+    priced.total = priced.total.plus(priced.shippingFee);
 
     // stock is reserved at order time; unpaid VNPAY orders are cancelled by OrderExpiryService
     const order = await this.prisma.$transaction(async (tx) => {
@@ -108,6 +123,8 @@ export class OrderService {
           customerId: customer.id,
           guestEmail,
           guestName,
+          shippingPhone,
+          ...shipping,
           ...this.orderTotals(priced),
           items: { create: priced.orderItems },
           payments: { create: { method: paymentMethod, amount: priced.total } },
@@ -218,6 +235,99 @@ export class OrderService {
         include: { items: true, payments: true },
       });
     });
+  }
+
+  // Merchant hands the parcel to a carrier: records who carries it and the tracking code, and marks it
+  // SHIPPED. Only orders that may leave the shop: paid, or COD (collected on delivery). Can be re-saved to fix a typo.
+  async ship(storeId: string, orderId: string, input: { carrier?: string; trackingCode?: string }) {
+    const carrier = this.requiredText(input.carrier, 'carrier');
+    const trackingCode = this.requiredText(input.trackingCode, 'trackingCode');
+    await this.shippableOrder(storeId, orderId);
+    return this.prisma.order.update({
+      where: { id: orderId },
+      data: { carrier, trackingCode, shippingStatus: null, status: OrderStatus.SHIPPED },
+      include: { items: true, payments: true },
+    });
+  }
+
+  // Books the parcel with the store's GHN account (instead of typing a tracking code).
+  async shipWithGhn(storeId: string, orderId: string) {
+    const order = await this.shippableOrder(storeId, orderId);
+    if (order.carrier === 'GHN' && order.trackingCode) {
+      return this.syncShipment(storeId, orderId);
+    }
+    const variantIds = order.items.flatMap((i) => (i.variantId ? [i.variantId] : []));
+    const variants = await this.prisma.productVariant.findMany({
+      where: { id: { in: variantIds } },
+      select: { id: true, product: { select: { weight: true } } },
+    });
+    const codUnpaid = order.payments.some((p) => p.method === PaymentMethod.COD && p.status === PaymentStatus.PENDING);
+    const { trackingCode } = await this.shipping.createShipment(storeId, {
+      ...order,
+      codAmount: codUnpaid ? Math.round(Number(order.total)) : 0,
+      items: order.items.map((i) => ({
+        name: i.productNameSnapshot + (i.variantLabelSnapshot !== 'Default' ? ` (${i.variantLabelSnapshot})` : ''),
+        quantity: i.quantity,
+        price: Math.round(Number(i.unitPrice)),
+        weight: variants.find((v) => v.id === i.variantId)?.product.weight ?? 500,
+      })),
+    });
+    await this.prisma.order.update({
+      where: { id: orderId },
+      data: { carrier: 'GHN', trackingCode, status: OrderStatus.SHIPPED },
+    });
+    return this.syncShipment(storeId, orderId);
+  }
+
+  // Reads the parcel status from GHN (never from the caller) and records it. Delivered by GHN = DELIVERED,
+  // which also marks the COD payment collected.
+  async syncShipment(storeId: string, orderId: string) {
+    const order = await this.prisma.order.findFirst({ where: { id: orderId, storeId }, select: { status: true, carrier: true, trackingCode: true } });
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+    if (order.carrier !== 'GHN' || !order.trackingCode) {
+      throw new BadRequestException('This order has no GHN shipment');
+    }
+    const shippingStatus = await this.shipping.shipmentStatus(storeId, order.trackingCode);
+    await this.prisma.order.update({ where: { id: orderId }, data: { shippingStatus } });
+    if (shippingStatus === 'delivered' && order.status === OrderStatus.SHIPPED) {
+      return this.updateStatus(storeId, orderId, OrderStatus.DELIVERED);
+    }
+    return this.prisma.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: true, payments: true } });
+  }
+
+  // GHN callback. It carries no signature, so it is only a hint: the order is found by our id + GHN code
+  // and its status is read back from GHN with the store's own token.
+  async ghnCallback(body: { OrderCode?: string; ClientOrderCode?: string }) {
+    const order = body.OrderCode && body.ClientOrderCode
+      ? await this.prisma.order.findFirst({
+          where: { id: body.ClientOrderCode, trackingCode: body.OrderCode, carrier: 'GHN' },
+          select: { id: true, storeId: true },
+        })
+      : null;
+    if (!order) {
+      return { ok: false }; // 2xx so GHN does not retry an order we don't know
+    }
+    const synced = await this.syncShipment(order.storeId, order.id);
+    return { ok: true, status: synced.status, shippingStatus: synced.shippingStatus };
+  }
+
+  // Orders that may leave the shop: paid, or COD (collected on delivery).
+  private async shippableOrder(storeId: string, orderId: string) {
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, storeId, status: { not: OrderStatus.DRAFT } },
+      include: { items: true, payments: true },
+    });
+    if (!order) {
+      throw new NotFoundException('Order not found');
+    }
+    const cod = order.payments.some((p) => p.method === PaymentMethod.COD);
+    const shippable = order.status === OrderStatus.PAID || order.status === OrderStatus.SHIPPED || (cod && order.status === OrderStatus.PENDING);
+    if (!shippable) {
+      throw new BadRequestException(`An order that is ${order.status}${cod ? '' : ' and not paid'} cannot be shipped`);
+    }
+    return order;
   }
 
   // Money back first, then the order is cancelled (stock + discount returned). If VNPAY fails nothing changes.
@@ -361,6 +471,7 @@ export class OrderService {
       subtotal: p.subtotal,
       discountCode: p.discount?.code ?? null,
       discountAmount: p.discountAmount,
+      shippingFee: p.shippingFee,
       total: p.total,
     };
   }
@@ -395,12 +506,14 @@ export class OrderService {
     }
 
     let subtotal = new Prisma.Decimal(0);
+    let weight = 0;
     const orderItems = variants.map((variant) => {
       const quantity = quantities.get(variant.id) ?? 0;
       if (variant.stock < quantity) {
         throw new BadRequestException(`${variant.product.name} is out of stock`);
       }
       subtotal = subtotal.plus(variant.price.times(quantity));
+      weight += variant.product.weight * quantity;
       return {
         variantId: variant.id,
         productNameSnapshot: variant.product.name,
@@ -415,7 +528,8 @@ export class OrderService {
     if (discountCode?.trim()) {
       ({ discount, amount: discountAmount } = await this.discounts.quote(db, storeId, discountCode, subtotal));
     }
-    return { orderItems, subtotal, discount, discountAmount, total: subtotal.minus(discountAmount) };
+    const shippingFee = new Prisma.Decimal(0);
+    return { orderItems, subtotal, discount, discountAmount, shippingFee, weight, total: subtotal.minus(discountAmount) };
   }
 
   // Stock decrement only matches while enough is left, so two checkouts can't oversell.
@@ -448,6 +562,14 @@ export class OrderService {
       throw new BadRequestException('Valid guestEmail is required');
     }
     return email;
+  }
+
+  private requiredPhone(value: string | undefined) {
+    const phone = this.requiredText(value, 'shippingPhone').replace(/[\s.-]/g, '');
+    if (!/^\+?\d{9,12}$/.test(phone)) {
+      throw new BadRequestException('shippingPhone must be a phone number');
+    }
+    return phone;
   }
 
   private requiredCount(value: number | undefined, field: string) {

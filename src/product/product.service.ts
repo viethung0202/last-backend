@@ -16,6 +16,8 @@ export type ProductInput = {
   name?: string;
   description?: string | null;
   vendor?: string | null;
+  // grams per unit
+  weight?: number | string;
   tags?: string[];
   seoTitle?: string | null;
   seoDescription?: string | null;
@@ -81,6 +83,7 @@ export class ProductService {
         name,
         description: data.description?.trim() || null,
         vendor: data.vendor?.trim() || null,
+        ...(data.weight !== undefined ? { weight: this.parseWeight(data.weight) } : {}),
         tags: this.parseTags(data.tags),
         seoTitle: data.seoTitle?.trim() || null,
         seoDescription: data.seoDescription?.trim() || null,
@@ -104,6 +107,7 @@ export class ProductService {
     if (data.name !== undefined) productData.name = this.requiredText(data.name, 'name');
     if (data.description !== undefined) productData.description = data.description?.trim() || null;
     if (data.vendor !== undefined) productData.vendor = data.vendor?.trim() || null;
+    if (data.weight !== undefined) productData.weight = this.parseWeight(data.weight);
     if (data.tags !== undefined) productData.tags = this.parseTags(data.tags);
     if (data.seoTitle !== undefined) productData.seoTitle = data.seoTitle?.trim() || null;
     if (data.seoDescription !== undefined) {
@@ -352,5 +356,13 @@ export class ProductService {
     if (count !== new Set(collectionIds).size) {
       throw new BadRequestException('Invalid collectionIds');
     }
+  }
+
+  private parseWeight(value: number | string) {
+    const grams = Number(value);
+    if (!Number.isInteger(grams) || grams <= 0 || grams > 50_000) {
+      throw new BadRequestException('weight must be whole grams between 1 and 50000');
+    }
+    return grams;
   }
 }

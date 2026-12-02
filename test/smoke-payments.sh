@@ -23,7 +23,7 @@ req "$S/discounts" "${D[@]}" -d '{"code":"SALE10","type":"PERCENTAGE","value":10
 stock() { req "$S/products/$PID" >/dev/null; body | jq -r '.variants[0].stock'; }
 used() { req "$S/discounts" "${D[@]}" >/dev/null; body | jq -r '.[0].usedCount'; }
 order() { # qty [discount]
-  req "$S/orders" "${json[@]}" -d "{\"guestEmail\":\"g@x.com\",\"guestName\":\"G\",\"paymentMethod\":\"VNPAY\",\"returnUrl\":\"http://localhost:5175/\",\"discountCode\":\"${2:-}\",\"items\":[{\"variantId\":\"$VAR\",\"quantity\":$1}]}"; }
+  req "$S/orders" "${json[@]}" -d "{\"guestEmail\":\"g@x.com\",\"guestName\":\"G\",\"shippingPhone\":\"0901234567\",\"shippingAddress\":\"1 Le Loi, Ben Thanh\",\"paymentMethod\":\"VNPAY\",\"returnUrl\":\"http://localhost:5175/\",\"discountCode\":\"${2:-}\",\"items\":[{\"variantId\":\"$VAR\",\"quantity\":$1}]}"; }
 ipn() { # txnRef amount code
   local q; q=$(node -e "const v=require('./dist/payment/vnpay');const p={vnp_TxnRef:'$1',vnp_Amount:'$2',vnp_ResponseCode:'$3',vnp_TransactionStatus:'$3',vnp_TransactionNo:'14000001',vnp_PayDate:'20261128101500',vnp_TmnCode:'TEST'};console.log(v.signData(p)+'&vnp_SecureHash='+v.sign(p,'$SECRET'))")
   curl -s "$API/payments/vnpay/ipn?$q" | jq -r .RspCode; }

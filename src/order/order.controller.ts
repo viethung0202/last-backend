@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Put, Ip, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Put, Ip, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { OrderStatus, PaymentMethod } from '@prisma/client';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { AuthUser } from '../auth/token.service';
@@ -28,6 +28,10 @@ export class OrderController {
     body: {
       guestEmail?: string;
       guestName?: string;
+      shippingPhone?: string;
+      shippingAddress?: string;
+      provinceId?: number;
+      wardId?: number;
       paymentMethod?: PaymentMethod;
       discountCode?: string;
       returnUrl?: string;
@@ -64,6 +68,28 @@ export class OrderController {
     @Body() body: { status?: OrderStatus },
   ) {
     return this.orders.updateStatus(store.id, orderId, body.status as OrderStatus);
+  }
+
+  @Patch(':orderId/shipment')
+  @UseGuards(MerchantAuthGuard, StoreMemberGuard)
+  ship(
+    @CurrentStore() store: { id: string },
+    @Param('orderId') orderId: string,
+    @Body() body: { carrier?: string; trackingCode?: string },
+  ) {
+    return this.orders.ship(store.id, orderId, body);
+  }
+
+  @Post(':orderId/ghn')
+  @UseGuards(MerchantAuthGuard, StoreMemberGuard)
+  shipWithGhn(@CurrentStore() store: { id: string }, @Param('orderId') orderId: string) {
+    return this.orders.shipWithGhn(store.id, orderId);
+  }
+
+  @Post(':orderId/ghn/sync')
+  @UseGuards(MerchantAuthGuard, StoreMemberGuard)
+  syncShipment(@CurrentStore() store: { id: string }, @Param('orderId') orderId: string) {
+    return this.orders.syncShipment(store.id, orderId);
   }
 
   @Post(':orderId/refund')
@@ -110,5 +136,17 @@ export class DraftOrderController {
     @Body() body: { markPaid?: boolean },
   ) {
     return this.orders.completeDraft(store.id, id, Boolean(body?.markPaid));
+  }
+}
+
+// GHN order status callback (registered in the GHN developer portal, Webhook configuration).
+@Controller('shipping/ghn')
+export class GhnWebhookController {
+  constructor(private readonly orders: OrderService) {}
+
+  @Post('webhook')
+  @HttpCode(200)
+  callback(@Body() body: { OrderCode?: string; ClientOrderCode?: string }) {
+    return this.orders.ghnCallback(body);
   }
 }

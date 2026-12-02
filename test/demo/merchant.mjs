@@ -58,18 +58,32 @@ await step('Bật COD + VNPAY', async () => {
     await p.waitForFunction((el) => el.checked, await box.elementHandle(), { timeout: 5000 })
   }
 })
+await step('Phí ship 30.000đ mỗi đơn', async () => {
+  await p.getByLabel('Shipping fee per order').fill('30000')
+  await p.locator('form', { hasText: 'Store details' }).getByRole('button', { name: 'Save' }).click()
+  await p.getByText('Store settings saved').waitFor()
+})
+if (process.env.GHN_TOKEN) {
+  await step('Kết nối GHN (môi trường thử)', async () => {
+    await p.getByPlaceholder('GHN API token').fill(process.env.GHN_TOKEN)
+    await p.getByPlaceholder('ShopId').fill(process.env.GHN_SHOP_ID)
+    await p.getByRole('button', { name: 'Connect' }).click()
+    await p.getByText('Connected to GHN shop').waitFor({ timeout: 15000 })
+  })
+}
 await step('Tạo collection', async () => {
   await p.goto(ADMIN + '#/collections')
   await p.getByPlaceholder('New collection name').fill('Cà phê hạt')
   await p.getByRole('button', { name: 'Add', exact: true }).click()
   await p.getByText('Cà phê hạt').first().waitFor()
 })
-for (const [title, price] of [['Arabica Cầu Đất 250g', '185000'], ['Robusta Buôn Ma Thuột 500g', '160000']]) {
+for (const [title, price, grams] of [['Arabica Cầu Đất 250g', '185000', '300'], ['Robusta Buôn Ma Thuột 500g', '160000', '550']]) {
   await step(`Tạo sản phẩm ${title}`, async () => {
     await p.goto(ADMIN + '#/products/new')
     await p.getByPlaceholder('Short sleeve t-shirt').fill(title)
     await p.getByLabel(/^Price/).fill(price)
     await p.getByLabel('Quantity', { exact: true }).first().fill('50')
+    await p.getByLabel('Weight (g)').fill(grams)
     const status = p.locator('label', { hasText: 'Status' }).locator('select')
     await status.selectOption('ACTIVE')
     await p.locator('label.check-row', { hasText: 'Cà phê hạt' }).locator('input').check()

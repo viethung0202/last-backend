@@ -35,6 +35,17 @@ async function buy(method) {
   await p.getByRole('link', { name: 'Check out' }).click()
   await p.getByLabel('Full name').fill('Nguyen Van A')
   await p.getByLabel('Email').fill('khach@t.test')
+  await p.getByLabel('Phone').fill('0901234567')
+  await p.waitForTimeout(800) // shipping options load first
+  if (await p.getByLabel('Province / city').isVisible()) { // store ships with GHN
+    await p.getByLabel('Province / city').selectOption({ label: 'Hồ Chí Minh' })
+    await p.getByLabel('Ward / commune').locator('option', { hasText: 'Phường Sài Gòn' }).waitFor({ state: 'attached' })
+    await p.getByLabel('Ward / commune').selectOption({ label: 'Phường Sài Gòn' })
+    await p.getByLabel('Address').fill('12 Nguyễn Huệ')
+    await p.locator('.summary .total-line', { hasText: 'Shipping (GHN)' }).getByText(/\d{2}[.,]\d{3}/).waitFor({ timeout: 15000 })
+  } else {
+    await p.getByLabel('Address').fill('12 Nguyễn Huệ, phường Sài Gòn, TP. Hồ Chí Minh')
+  }
   await p.getByLabel(method).check()
   await p.getByRole('button', { name: 'Place order' }).click()
 }
@@ -47,12 +58,14 @@ await step('Trang chủ hiện trang AI đã publish', async () => {
 await step('Đặt đơn COD', async () => {
   await buy('Cash on delivery')
   await p.getByText('Payment: COD PENDING').waitFor()
+  await p.locator('.total-line', { hasText: 'Shipping' }).getByText(/\d{2}[.,]\d{3}/).waitFor()
+  await p.getByText(/Ship to: 12 Nguyễn Huệ/).waitFor()
 })
 let ret = null
 p.on('request', (r) => { if (r.url().startsWith(SHOP) && r.url().includes('vnp_ResponseCode')) ret = r.url() })
 await step('Đặt đơn VNPAY -> sang cổng sandbox', async () => {
   await buy('VNPAY')
-  await p.waitForURL(/vnpaytest\.vn/, { timeout: 20000 })
+  await p.waitForURL(/vnpaytest\.vn/, { waitUntil: 'commit', timeout: 20000 })
   await p.waitForTimeout(3000)
 })
 await step('Thanh toán thẻ NCB test trên sandbox', async () => {

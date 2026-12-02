@@ -41,7 +41,7 @@ variant=$(body | jq -r '.variants[0].id')
 [ "$(req "$P" -H 'content-type: application/json' -d '{"name":"Anon","price":1}')" = 401 ] || fail "anon allowed"
 
 [ "$(req "$API/stores/$slug/orders" -H 'content-type: application/json' \
-  -d "{\"guestEmail\":\"g@x.com\",\"guestName\":\"G\",\"items\":[{\"variantId\":\"$variant\",\"quantity\":3}]}")" = 201 ] || fail "order: $(body)"
+  -d "{\"guestEmail\":\"g@x.com\",\"guestName\":\"G\",\"shippingPhone\":\"0901234567\",\"shippingAddress\":\"1 Le Loi, Ben Thanh\",\"items\":[{\"variantId\":\"$variant\",\"quantity\":3}]}")" = 201 ] || fail "order: $(body)"
 [ "$(body | jq -r .total)" = 59.97 ] || fail "total $(body | jq -r .total) != 59.97"
 [ "$(body | jq -r '.items[0].unitPrice')" = 19.99 ] || fail "unitPrice snapshot"
 [ "$(req "$API/stores/$slug/orders" -H "authorization: Bearer $OTHER")" = 403 ] || fail "other list orders"
@@ -59,7 +59,7 @@ oid=$(body | jq -r '.[0].id')
 [ "$(req -X PUT "$API/stores/$slug/payment-methods" -H "authorization: Bearer $OWNER" -H 'content-type: application/json' \
   -d '{"VNPAY":true}')" = 400 ] || fail "VNPAY on USD store allowed"
 [ "$(req "$API/stores/$slug/orders" -H 'content-type: application/json' \
-  -d "{\"guestEmail\":\"g@x.com\",\"guestName\":\"G\",\"paymentMethod\":\"VNPAY\",\"items\":[{\"variantId\":\"$variant\",\"quantity\":1}]}")" = 400 ] || fail "disabled method accepted"
+  -d "{\"guestEmail\":\"g@x.com\",\"guestName\":\"G\",\"shippingPhone\":\"0901234567\",\"shippingAddress\":\"1 Le Loi, Ben Thanh\",\"paymentMethod\":\"VNPAY\",\"items\":[{\"variantId\":\"$variant\",\"quantity\":1}]}")" = 400 ] || fail "disabled method accepted"
 
 if [ -n "${VNPAY_HASH_SECRET:-}" ]; then
   vslug="vnd$RUN"
@@ -72,7 +72,7 @@ if [ -n "${VNPAY_HASH_SECRET:-}" ]; then
     -d '{"name":"Ao","price":150000,"stock":9,"status":"ACTIVE"}' >/dev/null
   vvariant=$(body | jq -r '.variants[0].id')
   order() { req "$API/stores/$vslug/orders" -H 'content-type: application/json' \
-    -d "{\"guestEmail\":\"g@x.com\",\"guestName\":\"G\",\"paymentMethod\":\"VNPAY\",\"returnUrl\":\"$1\",\"items\":[{\"variantId\":\"$vvariant\",\"quantity\":2}]}"; }
+    -d "{\"guestEmail\":\"g@x.com\",\"guestName\":\"G\",\"shippingPhone\":\"0901234567\",\"shippingAddress\":\"1 Le Loi, Ben Thanh\",\"paymentMethod\":\"VNPAY\",\"returnUrl\":\"$1\",\"items\":[{\"variantId\":\"$vvariant\",\"quantity\":2}]}"; }
   [ "$(order "https://evil.example/")" = 400 ] || fail "foreign returnUrl accepted"
   [ "$(order "http://$vhost:5173/")" = 201 ] || fail "VNPAY order $(body)"
   voi=$(body | jq -r .id); url=$(body | jq -r .paymentUrl)

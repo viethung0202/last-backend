@@ -64,8 +64,11 @@ export class StoreService {
     return memberships.map(({ store, role }) => ({ ...store, role }));
   }
 
-  update(storeId: string, data: { name?: string; currency?: string; shippingFee?: number | string; b2bMinOrder?: number | string }) {
-    const patch: { name?: string; currency?: string; shippingFee?: number; b2bMinOrder?: number } = {};
+  update(storeId: string, data: { name?: string; currency?: string; shippingFee?: number | string; b2bMinOrder?: number | string; theme?: unknown }) {
+    const patch: { name?: string; currency?: string; shippingFee?: number; b2bMinOrder?: number; theme?: Theme } = {};
+    if (data.theme !== undefined) {
+      patch.theme = parseTheme(data.theme);
+    }
     if (data.name !== undefined) {
       patch.name = data.name.trim();
       if (!patch.name) {
@@ -237,4 +240,60 @@ export class StoreService {
     });
     return domain?.store ?? null;
   }
+}
+
+const PALETTES = ['default', 'floral', 'warm', 'luxury', 'cool', 'youthful', 'bold'];
+const FOOTER_KEYS = ['about', 'phone', 'email', 'address', 'facebook', 'instagram', 'tiktok'] as const;
+type Theme = {
+  logoUrl?: string;
+  announcement?: string;
+  menu?: string[];
+  palette?: string;
+  accent?: string;
+  footer?: Partial<Record<(typeof FOOTER_KEYS)[number], string>>;
+};
+
+// Theme settings (Online Store -> Theme settings): header/footer content and store-wide colours.
+// The whole object is replaced on save; empty values are dropped so the storefront falls back to defaults.
+export function parseTheme(raw: unknown): Theme {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new BadRequestException('theme must be an object');
+  const input = raw as Record<string, unknown>;
+  const text = (key: string, value: unknown, max: number) => {
+    if (value === undefined || value === null) return undefined;
+    if (typeof value !== 'string') throw new BadRequestException(`theme.${key} must be text`);
+    const trimmed = value.trim();
+    if (trimmed.length > max) throw new BadRequestException(`theme.${key} is too long (max ${max})`);
+    return trimmed || undefined;
+  };
+  // links end up in href/src on the storefront: only http(s), never javascript:
+  const url = (key: string, value: unknown) => {
+    const v = text(key, value, 500);
+    if (v && !/^https?:\/\/\S+$/i.test(v)) throw new BadRequestException(`theme.${key} must start with http:// or https://`);
+    return v;
+  };
+  const theme: Theme = {
+    logoUrl: url('logoUrl', input.logoUrl),
+    announcement: text('announcement', input.announcement, 200),
+    palette: text('palette', input.palette, 20),
+    accent: text('accent', input.accent, 7)?.toLowerCase(),
+  };
+  if (theme.palette && !PALETTES.includes(theme.palette)) throw new BadRequestException('theme.palette is not a known palette');
+  if (theme.accent && !/^#[0-9a-f]{6}$/.test(theme.accent)) throw new BadRequestException('theme.accent must be a colour like #1a2b3c');
+  if (input.menu !== undefined && input.menu !== null) {
+    if (!Array.isArray(input.menu) || input.menu.length > 20 || input.menu.some((m) => typeof m !== 'string' || m.length > 100)) {
+      throw new BadRequestException('theme.menu must be a list of collection slugs');
+    }
+    theme.menu = input.menu as string[];
+  }
+  if (input.footer !== undefined && input.footer !== null) {
+    if (typeof input.footer !== 'object' || Array.isArray(input.footer)) throw new BadRequestException('theme.footer must be an object');
+    const f = input.footer as Record<string, unknown>;
+    const footer: NonNullable<Theme['footer']> = {};
+    for (const key of FOOTER_KEYS) {
+      const value = ['facebook', 'instagram', 'tiktok'].includes(key) ? url(`footer.${key}`, f[key]) : text(`footer.${key}`, f[key], key === 'about' ? 1000 : 200);
+      if (value) footer[key] = value;
+    }
+    if (Object.keys(footer).length) theme.footer = footer;
+  }
+  return JSON.parse(JSON.stringify(theme)) as Theme; // drops undefined keys
 }

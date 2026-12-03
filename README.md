@@ -25,7 +25,7 @@ Local database: `docker compose up -d postgres` in the repo root (port 5433).
 | Module | What it does |
 |---|---|
 | `auth` | Merchant register/login, HMAC tokens (`TokenService`; customer tokens use a separate key), guards: `MerchantAuthGuard`, `StoreMemberGuard`, `StoreOwnerGuard` |
-| `store` | Stores, members (OWNER/STAFF), domains, settings; `TenantGuard` resolves `:storeSlug` and sets `request.store` |
+| `store` | Stores, members (OWNER/STAFF), domains, settings, theme settings (`Store.theme`, validated by `parseTheme`); `TenantGuard` resolves `:storeSlug` and sets `request.store` |
 | `product` | Products with options/variants/images, collections link, **metafield definitions** (`/stores/:slug/metafields`) and typed `Product.metafields` values |
 | `collection`, `catalog` | Collections; shared category list |
 | `customer` | Merchant customer list/detail, **B2B terms** (company, tax code, wholesale %), storefront **customer accounts** (`/stores/:slug/account`: register, login, profile + orders) |

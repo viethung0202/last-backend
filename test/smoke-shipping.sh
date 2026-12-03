@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # HTTP smoke test: GHN shipping (connect account, 2-level address lists, quote, order priced by GHN, disconnect).
-# Server must run with GHN_API_URL=http://localhost:4997 (this script starts test/mock-ghn.js there).
-# Usage: API=http://localhost:3999 bash test/smoke-shipping.sh   (needs jq, run from backend/)
+# Server must run with GHN_API_URL=http://localhost:4997 (this script starts test/mock-ghn.js there) and
+# VNPAY_API_URL=http://localhost:4999 (test/mock-vnpay-refund.js, for the refund part).
+# Usage: API=http://localhost:3999 VNPAY_HASH_SECRET=SECRET bash test/smoke-shipping.sh   (needs jq, run from backend/)
 set -euo pipefail
 API=${API:-http://localhost:3000}
 RUN=$RANDOM$RANDOM
@@ -11,8 +12,10 @@ req() { curl -s -o $F -w '%{http_code}' "$@"; }
 body() { cat $F; }
 json=(-H 'content-type: application/json')
 GHN_TOKEN=mock-token-$RUN
+SECRET=${VNPAY_HASH_SECRET:?set VNPAY_HASH_SECRET to the secret the API uses}
 node test/mock-ghn.js 4997 "$GHN_TOKEN" & MOCK=$!
-trap 'kill $MOCK 2>/dev/null' EXIT
+node test/mock-vnpay-refund.js 4999 "$SECRET" & MOCK2=$!
+trap 'kill $MOCK $MOCK2 2>/dev/null' EXIT
 sleep 0.5
 
 TOKEN=$(curl -sf "$API/auth/register" "${json[@]}" -d "{\"email\":\"ship-$RUN@x.com\",\"password\":\"password123\",\"name\":\"S\"}" | jq -r .token)
@@ -78,6 +81,35 @@ curl -s localhost:4997/mock/status "${json[@]}" -d "{\"order_code\":\"$CODE\",\"
 curl -s localhost:4997/mock/status "${json[@]}" -d "{\"order_code\":\"$CODE\",\"status\":\"delivered\"}" >/dev/null
 [ "$(req "$API/shipping/ghn/webhook" "${json[@]}" -d "$WH")" = 200 ] && [ "$(body | jq -r .status)" = DELIVERED ] || fail "delivered webhook $(body)"
 [ "$(req "$S/orders/$OID?email=g@x.com")" = 200 ] && [ "$(body | jq -r '[.status,.payments[0].status,.shippingStatus]|join(",")')" = "DELIVERED,SUCCEEDED,delivered" ] || fail "COD collected $(body)"
+
+# --- cancelling takes the GHN parcel with it; once GHN has picked it up, nothing changes
+mstatus() { curl -s localhost:4997/mock/status "${json[@]}" -d "{\"order_code\":\"$1\",\"status\":\"$2\"}" >/dev/null; }
+stock() { req "$S/products" "${D[@]}" >/dev/null; body | jq -r '.[0].variants[0].stock'; }
+req "$S/orders" "${json[@]}" -d "${O/WARD/1003506}" >/dev/null; O2=$(body | jq -r .id)
+req -X POST "$S/orders/$O2/ghn" "${D[@]}" >/dev/null; C2=$(body | jq -r .trackingCode)
+S0=$(stock)
+mstatus "$C2" picked
+[ "$(req -X PATCH "$S/orders/$O2/status" "${D[@]}" -d '{"status":"CANCELLED"}')" = 400 ] && body | grep -q "cannot cancel parcel $C2" || fail "cancelled a picked-up parcel $(body)"
+[ "$(req "$S/orders/$O2?email=g@x.com")" = 200 ] && [ "$(body | jq -r .status)" = SHIPPED ] && [ "$(stock)" = "$S0" ] || fail "refused cancel changed the order $(body)"
+mstatus "$C2" ready_to_pick
+[ "$(req -X PATCH "$S/orders/$O2/status" "${D[@]}" -d '{"status":"CANCELLED"}')" = 200 ] && [ "$(body | jq -r '[.status,.shippingStatus]|join(",")')" = "CANCELLED,cancel" ] || fail "cancel with parcel $(body)"
+[ "$(curl -s localhost:4997/mock/orders | jq -r ".data[]|select(.order_code==\"$C2\")|.status")" = cancel ] || fail "GHN parcel not cancelled"
+[ "$(stock)" = $((S0 + 2)) ] || fail "cancel did not restock"
+
+# --- refund (VNPAY): parcel cancelled first; a picked-up parcel blocks the refund before VNPAY is called
+req -X PUT "$S/payment-methods" "${D[@]}" -d '{"COD":true,"VNPAY":true}' >/dev/null
+req "$S/orders" "${json[@]}" -d "$(echo "${O/WARD/1003506}" | jq -c '. + {paymentMethod:"VNPAY",returnUrl:"http://localhost:5175/"}')" >/dev/null
+O3=$(body | jq -r .id); URL=$(body | jq -r .paymentUrl)
+q=$(node -e "const v=require('./dist/payment/vnpay');const u=new URL(process.argv[1]).searchParams;const p={vnp_TxnRef:u.get('vnp_TxnRef'),vnp_Amount:u.get('vnp_Amount'),vnp_ResponseCode:'00',vnp_TransactionStatus:'00',vnp_TransactionNo:'14000001',vnp_PayDate:'20261128101500',vnp_TmnCode:'TEST'};console.log(v.signData(p)+'&vnp_SecureHash='+v.sign(p,process.argv[2]))" "$URL" "$SECRET")
+[ "$(curl -s "$API/payments/vnpay/ipn?$q" | jq -r .RspCode)" = 00 ] || fail "IPN"
+req -X POST "$S/orders/$O3/ghn" "${D[@]}" >/dev/null; C3=$(body | jq -r .trackingCode)
+mstatus "$C3" picking_up_done; mstatus "$C3" storing
+[ "$(req -X POST "$S/orders/$O3/refund" "${D[@]}")" = 400 ] && body | grep -q "cannot cancel parcel" || fail "refund with parcel in transit $(body)"
+[ "$(req "$S/orders/$O3?email=g@x.com")" = 200 ] && [ "$(body | jq -r '[.status,.payments[0].status]|join(",")')" = "SHIPPED,SUCCEEDED" ] || fail "refused refund changed the order $(body)"
+mstatus "$C3" ready_to_pick
+[ "$(req -X POST "$S/orders/$O3/refund" "${D[@]}")" = 201 ] && [ "$(body | jq -r '[.status,.shippingStatus,.payments[0].status]|join(",")')" = "CANCELLED,cancel,REFUNDED" ] || fail "refund with parcel $(body)"
+# a parcel GHN already delivered has nothing to cancel: the COD order from above can still be cancelled
+[ "$(req -X PATCH "$S/orders/$OID/status" "${D[@]}" -d '{"status":"CANCELLED"}')" = 200 ] && [ "$(body | jq -r '[.status,.shippingStatus]|join(",")')" = "CANCELLED,delivered" ] || fail "cancel after delivery $(body)"
 
 # --- disconnect: back to the flat fee
 [ "$(req -X DELETE "$S/shipping/ghn" "${D[@]}")" = 200 ] || fail "disconnect"

@@ -161,6 +161,16 @@ export class ShippingService {
     };
   }
 
+  // GHN cancels only before pickup; afterwards it answers result=false and the parcel must come back first.
+  async cancelShipment(storeId: string, trackingCode: string) {
+    const ghn = await this.requireGhn(storeId);
+    const data = await this.call<Array<{ order_code: string; result: boolean; message?: string }> | null>(ghn, '/v2/switch-status/cancel', { order_codes: [trackingCode] });
+    const r = data?.find((x) => x.order_code === trackingCode);
+    if (!r?.result) {
+      throw new BadRequestException(`GHN cannot cancel parcel ${trackingCode}${r?.message ? ` (${r.message})` : ''}. It is probably picked up already: have GHN return it, then try again.`);
+    }
+  }
+
   async shipmentStatus(storeId: string, trackingCode: string) {
     const ghn = await this.requireGhn(storeId);
     const data = await this.call<{ status: string }>(ghn, `/v2/shipping-order/detail?order_code=${encodeURIComponent(trackingCode)}`);

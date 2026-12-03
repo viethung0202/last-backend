@@ -9,6 +9,9 @@ import { PaymentService } from '../payment/payment.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ShippingService } from '../shipping/shipping.service';
 
+// GHN parcel statuses with nothing left to cancel
+const GHN_CLOSED = ['cancel', 'delivered', 'returned', 'lost', 'damage'];
+
 type CreateOrderInput = {
   guestEmail?: string;
   guestName?: string;
@@ -207,7 +210,7 @@ export class OrderService {
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, storeId, status: { not: OrderStatus.DRAFT } },
       select: {
-        id: true, storeId: true, status: true, discountCode: true,
+        id: true, storeId: true, status: true, discountCode: true, carrier: true, trackingCode: true,
         payments: { where: { method: PaymentMethod.VNPAY, status: PaymentStatus.SUCCEEDED }, select: { id: true } },
       },
     });
@@ -219,6 +222,9 @@ export class OrderService {
     }
     if (status === OrderStatus.CANCELLED && order.payments.length) {
       throw new BadRequestException('This order was paid online. Refund it instead of cancelling');
+    }
+    if (status === OrderStatus.CANCELLED) {
+      await this.cancelGhnParcel(storeId, order);
     }
 
     return this.prisma.$transaction(async (tx) => {
@@ -301,6 +307,19 @@ export class OrderService {
     return this.prisma.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: true, payments: true } });
   }
 
+  // A cancelled order takes its GHN parcel with it. Runs before anything else changes, so when GHN refuses
+  // (already picked up) the order stays as it is. The live status is read first: a parcel delivered,
+  // returned or cancelled on GHN's side has nothing left to cancel.
+  private async cancelGhnParcel(storeId: string, order: { id: string; carrier: string | null; trackingCode: string | null }) {
+    if (order.carrier !== 'GHN' || !order.trackingCode) return;
+    let shippingStatus = await this.shipping.shipmentStatus(storeId, order.trackingCode);
+    if (!GHN_CLOSED.includes(shippingStatus)) {
+      await this.shipping.cancelShipment(storeId, order.trackingCode);
+      shippingStatus = 'cancel';
+    }
+    await this.prisma.order.update({ where: { id: order.id }, data: { shippingStatus } });
+  }
+
   // GHN callback. It carries no signature, so it is only a hint: the order is found by our id + GHN code
   // and its status is read back from GHN with the store's own token.
   async ghnCallback(body: { OrderCode?: string; ClientOrderCode?: string }) {
@@ -340,7 +359,7 @@ export class OrderService {
   async refund(storeId: string, orderId: string, createBy: string, ipAddr: string) {
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, storeId },
-      select: { id: true, storeId: true, status: true, discountCode: true, payments: true },
+      select: { id: true, storeId: true, status: true, discountCode: true, carrier: true, trackingCode: true, payments: true },
     });
     if (!order) {
       throw new NotFoundException('Order not found');
@@ -352,6 +371,8 @@ export class OrderService {
     if (order.status !== OrderStatus.PAID && order.status !== OrderStatus.SHIPPED) {
       throw new BadRequestException('Only paid or shipped orders can be refunded');
     }
+    // parcel first: if GHN already has it, no money goes back while it is still on its way
+    await this.cancelGhnParcel(storeId, order);
     await this.payments.refundVnpay(payment, createBy, ipAddr);
     return this.prisma.$transaction(async (tx) => {
       await tx.payment.updateMany({

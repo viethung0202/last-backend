@@ -1,6 +1,7 @@
 // Stand-in for the GHN API (2-level addresses), for smoke-shipping.sh. Usage: node test/mock-ghn.js <port> <token>
 // Shop 777 belongs to <token>. Fee = 20000 + 5000 per started 500 g. Shipments live in memory;
 // POST /mock/status {order_code, status} moves one (stands in for the courier), GET /mock/orders lists them.
+// /v2/switch-status/cancel works before pickup only (ready_to_pick, picking).
 // A street starting with "999 " is "not in the ward" (GHN: To address conflict), on /preview and /create.
 const http = require('http');
 const [port, token] = [process.argv[2], process.argv[3]];
@@ -44,6 +45,14 @@ http.createServer((req, res) => {
       const code = existing ? existing[0] : 'MOCK' + (orders.size + 1);
       if (!existing) orders.set(code, { ...body, status: 'ready_to_pick' });
       return send(200, { order_code: code, total_fee: 20000 + 5000 * Math.ceil(body.weight / 500) });
+    }
+    if (url.pathname === '/v2/switch-status/cancel') {
+      return send(200, (body.order_codes ?? []).map((code) => {
+        const o = orders.get(code);
+        const ok = o && ['ready_to_pick', 'picking', 'cancel'].includes(o.status);
+        if (ok) o.status = 'cancel';
+        return { order_code: code, result: !!ok, message: ok ? 'OK' : 'Không thể hủy đơn hàng' };
+      }));
     }
     if (url.pathname === '/v2/shipping-order/detail') {
       const o = orders.get(url.searchParams.get('order_code'));

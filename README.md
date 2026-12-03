@@ -33,7 +33,7 @@ Local database: `docker compose up -d postgres` in the repo root (port 5433).
 | `payment` | VNPAY sandbox (signed redirect + IPN verification), COD, per-store payment methods |
 | `shipping` | Flat fee or GHN (quote, create shipment) |
 | `discount` | Discount codes (percent/fixed, limits, dates) |
-| `page` | Page builder data: draft + immutable published versions, restore |
+| `page` | Page builder data: draft + immutable published versions, restore; nested blocks checked recursively (`SLOTS`, `NESTED_TYPES`) |
 | `ai` | AI page jobs (in-process worker, quota per store) calling the `ai` service |
 | `platform` | Platform admin: stores, merchants, templates, VNPAY credentials |
 | `dashboard` | Admin home: sales series by day, orders, to-do counts |

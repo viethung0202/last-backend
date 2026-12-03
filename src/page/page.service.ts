@@ -11,7 +11,13 @@ export const SECTION_TYPES = [
   'CollectionList',
   'Banner',
   'Spacer',
+  'Columns',
+  'Card',
 ] as const;
+// Nested blocks: which props of a section hold child sections, and which types may go there
+// (sections.tsx NESTED_TYPES; no Columns in Columns, so nesting stops at one level).
+const SLOTS: Record<string, string[]> = { Columns: ['items'] };
+const NESTED_TYPES = ['Card', 'RichText', 'Banner'];
 
 const MAX_SECTIONS = 50;
 const MAX_BYTES = 200_000;
@@ -130,16 +136,22 @@ export class PageService {
       throw new BadRequestException('data.content must be an array');
     }
     if (JSON.stringify(data).length > MAX_BYTES) throw new BadRequestException('Page is too large');
-    if (data.content.length > MAX_SECTIONS) throw new BadRequestException(`At most ${MAX_SECTIONS} sections`);
-    const content = data.content.map((section, i) => {
-      if (!section || !(SECTION_TYPES as readonly string[]).includes(section.type)) {
-        throw new BadRequestException(`Section ${i + 1}: unknown type "${section?.type}"`);
-      }
+    let count = 0;
+    const parse = (section: PageData['content'][number], where: string, allowed: readonly string[]): PageData['content'][number] => {
+      if (++count > MAX_SECTIONS) throw new BadRequestException(`At most ${MAX_SECTIONS} sections`);
+      if (!section || !allowed.includes(section.type)) throw new BadRequestException(`${where}: unknown type "${section?.type}"`);
       if (!section.props || typeof section.props !== 'object' || Array.isArray(section.props)) {
-        throw new BadRequestException(`Section ${i + 1}: props must be an object`);
+        throw new BadRequestException(`${where}: props must be an object`);
       }
-      return { type: section.type, props: section.props };
-    });
+      const props = { ...section.props };
+      for (const slot of SLOTS[section.type] ?? []) {
+        if (props[slot] === undefined) continue;
+        if (!Array.isArray(props[slot])) throw new BadRequestException(`${where}: ${slot} must be a list of blocks`);
+        props[slot] = (props[slot] as PageData['content']).map((child, j) => parse(child, `${where}, block ${j + 1}`, NESTED_TYPES));
+      }
+      return { type: section.type, props };
+    };
+    const content = data.content.map((section, i) => parse(section, `Section ${i + 1}`, SECTION_TYPES));
     const rootProps = data.root?.props;
     return { root: { props: rootProps && typeof rootProps === "object" ? rootProps : {} }, content } as unknown as Prisma.InputJsonObject;
   }

@@ -31,20 +31,43 @@ model Store {
   status      StoreStatus @default(ACTIVE)
   // flat fee added to every storefront order (0 = free shipping)
   shippingFee Decimal     @default(0) @db.Decimal(12, 2)
+  // B2B customers must reach this subtotal (after their discount) to check out; 0 = no minimum
+  b2bMinOrder Decimal     @default(0) @db.Decimal(12, 2)
   createdAt   DateTime    @default(now())
 
-  members        StoreMember[]
-  domains        StoreDomain[]
-  categories     Category[]
-  collections    Collection[]
-  products       Product[]
-  customers      Customer[]
-  orders         Order[]
-  paymentMethods StorePaymentMethod[]
-  discounts      Discount[]
-  pages          Page[]
-  aiJobs         AiJob[]
-  ghn            StoreGhn?
+  members              StoreMember[]
+  domains              StoreDomain[]
+  categories           Category[]
+  collections          Collection[]
+  products             Product[]
+  customers            Customer[]
+  orders               Order[]
+  paymentMethods       StorePaymentMethod[]
+  discounts            Discount[]
+  pages                Page[]
+  aiJobs               AiJob[]
+  ghn                  StoreGhn?
+  metafieldDefinitions MetafieldDefinition[]
+}
+
+enum MetafieldType {
+  TEXT
+  NUMBER
+  BOOLEAN
+  DATE
+}
+
+// A custom product field the merchant defines (Settings -> Custom data); values live in Product.metafields
+model MetafieldDefinition {
+  id        String        @id @default(cuid())
+  storeId   String
+  store     Store         @relation(fields: [storeId], references: [id])
+  key       String
+  name      String
+  type      MetafieldType
+  createdAt DateTime      @default(now())
+
+  @@unique([storeId, key])
 }
 
 // The store's own GHN (Giao Hang Nhanh) account. Its own table so the token never rides along
@@ -138,6 +161,8 @@ model Product {
   status         ProductStatus @default(DRAFT)
   // grams per unit, for carrier quotes. ponytail: per product, not per variant
   weight         Int           @default(500)
+  // custom fields (Shopify metafields): { key: value } for this store's MetafieldDefinitions
+  metafields     Json          @default("{}")
   createdAt      DateTime      @default(now())
 
   images      ProductImage[]
@@ -212,14 +237,21 @@ model ProductVariant {
 }
 
 model Customer {
-  id           String   @id @default(cuid())
-  storeId      String
-  store        Store    @relation(fields: [storeId], references: [id])
-  email        String
+  id            String    @id @default(cuid())
+  storeId       String
+  store         Store     @relation(fields: [storeId], references: [id])
+  email         String
   // null = created by guest checkout, no storefront login yet
-  passwordHash String?
-  name         String
-  createdAt    DateTime @default(now())
+  passwordHash  String?
+  // when the storefront account was created: the account only shows orders from then on,
+  // so registering with an email used for guest checkout never reveals those older orders
+  passwordSetAt DateTime?
+  name          String
+  // B2B: a percent off every price at checkout; null = retail customer
+  b2bDiscount   Decimal?  @db.Decimal(5, 2)
+  companyName   String?
+  taxCode       String?
+  createdAt     DateTime  @default(now())
 
   orders Order[]
 

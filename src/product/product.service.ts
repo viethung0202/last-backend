@@ -31,6 +31,8 @@ export type ProductInput = {
   // shortcut for single-variant products when `variants` is omitted
   price?: number | string;
   stock?: number;
+  // values for the store's metafield definitions, { key: value }
+  metafields?: Record<string, unknown>;
 };
 
 const MAX_OPTIONS = 3;
@@ -88,6 +90,7 @@ export class ProductService {
         seoTitle: data.seoTitle?.trim() || null,
         seoDescription: data.seoDescription?.trim() || null,
         status,
+        metafields: await this.parseMetafields(storeId, data.metafields),
         images: { create: this.parseImages(data.images) },
         options: { create: this.optionRows(options) },
         collections: { create: collectionIds.map((collectionId) => ({ collectionId })) },
@@ -114,6 +117,7 @@ export class ProductService {
       productData.seoDescription = data.seoDescription?.trim() || null;
     }
     if (data.status !== undefined) productData.status = this.optionalStatus(data.status);
+    if (data.metafields !== undefined) productData.metafields = await this.parseMetafields(storeId, data.metafields);
     if (data.categorySlug !== undefined) {
       productData.category = data.categorySlug
         ? { connect: { id: await this.ensureCategory(storeId, data.categorySlug) } }
@@ -288,6 +292,38 @@ export class ProductService {
       }
       return { url, alt: image.alt?.trim() || null, position };
     });
+  }
+
+  // keeps only defined keys, coerced to their type; empty values are dropped
+  private async parseMetafields(storeId: string, raw: ProductInput['metafields']) {
+    if (raw === undefined || raw === null) return {};
+    if (typeof raw !== 'object' || Array.isArray(raw)) throw new BadRequestException('metafields must be an object');
+    const defs = await this.prisma.metafieldDefinition.findMany({ where: { storeId } });
+    const known = new Map(defs.map((d) => [d.key, d]));
+    const out: Record<string, string | number | boolean> = {};
+    for (const [key, value] of Object.entries(raw)) {
+      const def = known.get(key);
+      if (!def) throw new BadRequestException(`Unknown metafield "${key}"`);
+      if (value === null || value === undefined || value === '') continue;
+      if (def.type === 'NUMBER') {
+        const n = Number(value);
+        if (!Number.isFinite(n)) throw new BadRequestException(`${def.name} must be a number`);
+        out[key] = n;
+      } else if (def.type === 'BOOLEAN') {
+        if (typeof value !== 'boolean') throw new BadRequestException(`${def.name} must be true or false`);
+        out[key] = value;
+      } else if (def.type === 'DATE') {
+        if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) {
+          throw new BadRequestException(`${def.name} must be a date (YYYY-MM-DD)`);
+        }
+        out[key] = value;
+      } else {
+        if (typeof value !== 'string') throw new BadRequestException(`${def.name} must be text`);
+        const text = value.trim().slice(0, 2000);
+        if (text) out[key] = text;
+      }
+    }
+    return out;
   }
 
   private parseTags(raw: string[] | undefined) {

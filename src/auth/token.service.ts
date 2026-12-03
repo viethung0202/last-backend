@@ -7,6 +7,8 @@ export type AuthUser = {
   name: string;
 };
 
+export type TokenKind = 'merchant' | 'customer';
+
 type TokenPayload = {
   sub: string;
   email: string;
@@ -26,7 +28,9 @@ function base64url(input: string | Buffer) {
 export class TokenService {
   private readonly secret = process.env.JWT_SECRET ?? 'dev-secret-change-me';
 
-  sign(user: AuthUser) {
+  // kind 'customer' = storefront shopper: signed with a different key, so a shopper token is
+  // never accepted where a merchant token is expected (and the other way round)
+  sign(user: AuthUser, kind: TokenKind = 'merchant') {
     const header = base64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
     const payload = base64url(
       JSON.stringify({
@@ -36,17 +40,17 @@ export class TokenService {
         exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7,
       }),
     );
-    const signature = this.signature(`${header}.${payload}`);
+    const signature = this.signature(`${header}.${payload}`, kind);
     return `${header}.${payload}.${signature}`;
   }
 
-  verify(token: string): AuthUser {
+  verify(token: string, kind: TokenKind = 'merchant'): AuthUser {
     const [header, payload, signature] = token.split('.');
     if (!header || !payload || !signature) {
       throw new UnauthorizedException('Invalid token');
     }
 
-    const expected = this.signature(`${header}.${payload}`);
+    const expected = this.signature(`${header}.${payload}`, kind);
     const actualBuffer = Buffer.from(signature);
     const expectedBuffer = Buffer.from(expected);
     if (
@@ -71,7 +75,8 @@ export class TokenService {
     return { id: data.sub, email: data.email, name: data.name };
   }
 
-  private signature(value: string) {
-    return base64url(createHmac('sha256', this.secret).update(value).digest());
+  private signature(value: string, kind: TokenKind) {
+    const key = kind === 'customer' ? `${this.secret}:customer` : this.secret;
+    return base64url(createHmac('sha256', key).update(value).digest());
   }
 }

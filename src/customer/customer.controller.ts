@@ -1,4 +1,4 @@
-import { Controller, Get, NotFoundException, Param, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, NotFoundException, Param, Patch, UseGuards } from '@nestjs/common';
 import { OrderStatus } from '@prisma/client';
 import { MerchantAuthGuard } from '../auth/merchant-auth.guard';
 import { StoreMemberGuard } from '../auth/store-member.guard';
@@ -6,7 +6,18 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CurrentStore } from '../store/current-store.decorator';
 import { TenantGuard } from '../store/tenant.guard';
 
-const publicFields = { id: true, email: true, name: true, createdAt: true } as const;
+const publicFields = {
+  id: true,
+  email: true,
+  name: true,
+  createdAt: true,
+  companyName: true,
+  taxCode: true,
+  b2bDiscount: true,
+  passwordSetAt: true,
+} as const;
+
+type B2bInput = { companyName?: string | null; taxCode?: string | null; b2bDiscount?: number | string | null };
 
 // Customers are created by checkout (one per store + email), see OrderService.
 @Controller('stores/:storeSlug/customers')
@@ -51,5 +62,24 @@ export class CustomerController {
       throw new NotFoundException('Customer not found');
     }
     return customer;
+  }
+
+  // B2B: a wholesale customer gets b2bDiscount % off every product at checkout (needs a storefront account)
+  @Patch(':customerId')
+  async update(@CurrentStore() store: { id: string }, @Param('customerId') customerId: string, @Body() body: B2bInput) {
+    const data: { companyName?: string | null; taxCode?: string | null; b2bDiscount?: number | null } = {};
+    if (body.companyName !== undefined) data.companyName = body.companyName?.trim().slice(0, 200) || null;
+    if (body.taxCode !== undefined) data.taxCode = body.taxCode?.trim().slice(0, 50) || null;
+    if (body.b2bDiscount !== undefined) {
+      if (body.b2bDiscount === null || body.b2bDiscount === '') data.b2bDiscount = null;
+      else {
+        const pct = Number(body.b2bDiscount);
+        if (!Number.isFinite(pct) || pct <= 0 || pct >= 100) throw new BadRequestException('Wholesale discount must be between 0 and 100%');
+        data.b2bDiscount = Math.round(pct * 100) / 100;
+      }
+    }
+    const { count } = await this.prisma.customer.updateMany({ where: { id: customerId, storeId: store.id }, data });
+    if (!count) throw new NotFoundException('Customer not found');
+    return this.prisma.customer.findUnique({ where: { id: customerId }, select: publicFields });
   }
 }

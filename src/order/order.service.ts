@@ -2,12 +2,14 @@ import {
   BadRequestException,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { Discount, OrderStatus, PaymentMethod, PaymentStatus, Prisma, ProductStatus } from '@prisma/client';
 import { DiscountService } from '../discount/discount.service';
 import { PaymentService } from '../payment/payment.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ShippingService } from '../shipping/shipping.service';
+import { TokenService } from '../auth/token.service';
 
 // GHN parcel statuses with nothing left to cancel
 const GHN_CLOSED = ['cancel', 'delivered', 'returned', 'lost', 'damage'];
@@ -62,6 +64,7 @@ export class OrderService {
     private readonly payments: PaymentService,
     private readonly discounts: DiscountService,
     private readonly shipping: ShippingService,
+    private readonly tokens: TokenService,
   ) {}
 
   findAllForStore(storeId: string) {
@@ -85,12 +88,15 @@ export class OrderService {
   }
 
   async createGuestOrder(
-    store: { id: string; currency: string },
+    store: { id: string; currency: string; b2bMinOrder?: Prisma.Decimal },
     input: CreateOrderInput,
     ipAddr: string,
+    customerToken?: string,
   ) {
     const storeId = store.id;
-    const guestEmail = this.requiredEmail(input.guestEmail);
+    // signed-in shopper: the order goes to their account, and B2B customers get their price
+    const account = customerToken ? await this.accountFor(storeId, customerToken) : null;
+    const guestEmail = account ? account.email : this.requiredEmail(input.guestEmail);
     const guestName = this.requiredText(input.guestName, 'guestName');
     const shippingPhone = this.requiredPhone(input.shippingPhone);
     const paymentMethod = input.paymentMethod ?? PaymentMethod.COD;
@@ -103,7 +109,11 @@ export class OrderService {
       throw new BadRequestException('items are required');
     }
 
-    const priced = await this.price(this.prisma, storeId, items, input.discountCode, true);
+    const b2b = account?.b2bDiscount ? account.b2bDiscount : null;
+    const priced = await this.price(this.prisma, storeId, items, input.discountCode, true, b2b);
+    if (b2b && store.b2bMinOrder && priced.subtotal.lessThan(store.b2bMinOrder)) {
+      throw new BadRequestException(`Wholesale orders need a subtotal of at least ${store.b2bMinOrder.toString()} ${store.currency}`);
+    }
     // GHN quote by address (store connected to GHN) or the store's flat fee; quoted before the transaction
     const shipping = await this.shipping.forOrder(storeId, { ...input, guestName, shippingPhone }, {
       weight: priced.weight,
@@ -501,6 +511,21 @@ export class OrderService {
     };
   }
 
+  private async accountFor(storeId: string, token: string) {
+    let id: string;
+    try {
+      ({ id } = this.tokens.verify(token, 'customer'));
+    } catch {
+      throw new UnauthorizedException('Your session expired. Sign in again.');
+    }
+    const customer = await this.prisma.customer.findFirst({
+      where: { id, storeId, passwordHash: { not: null } },
+      select: { email: true, b2bDiscount: true },
+    });
+    if (!customer) throw new UnauthorizedException('Your session expired. Sign in again.');
+    return customer;
+  }
+
   // Prices cart lines from the DB (never trusts the client) and applies the discount code.
   private async price(
     db: PrismaService,
@@ -508,7 +533,10 @@ export class OrderService {
     items: Array<{ variantId?: string; quantity?: number }>,
     discountCode: string | undefined,
     activeOnly: boolean,
+    b2bDiscount: Prisma.Decimal | null = null,
   ): Promise<Priced> {
+    // B2B: percent off every unit price, rounded to the currency's 2 decimals
+    const factor = b2bDiscount ? new Prisma.Decimal(1).minus(b2bDiscount.dividedBy(100)) : null;
     if (items.length === 0) {
       throw new BadRequestException('items are required');
     }
@@ -537,13 +565,14 @@ export class OrderService {
       if (variant.stock < quantity) {
         throw new BadRequestException(`${variant.product.name} is out of stock`);
       }
-      subtotal = subtotal.plus(variant.price.times(quantity));
+      const unitPrice = factor ? variant.price.times(factor).toDecimalPlaces(2) : variant.price;
+      subtotal = subtotal.plus(unitPrice.times(quantity));
       weight += variant.product.weight * quantity;
       return {
         variantId: variant.id,
         productNameSnapshot: variant.product.name,
         variantLabelSnapshot: this.variantLabel(variant.optionValues),
-        unitPrice: variant.price,
+        unitPrice,
         quantity,
       };
     });

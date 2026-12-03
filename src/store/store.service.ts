@@ -64,8 +64,8 @@ export class StoreService {
     return memberships.map(({ store, role }) => ({ ...store, role }));
   }
 
-  update(storeId: string, data: { name?: string; currency?: string; shippingFee?: number | string }) {
-    const patch: { name?: string; currency?: string; shippingFee?: number } = {};
+  update(storeId: string, data: { name?: string; currency?: string; shippingFee?: number | string; b2bMinOrder?: number | string }) {
+    const patch: { name?: string; currency?: string; shippingFee?: number; b2bMinOrder?: number } = {};
     if (data.name !== undefined) {
       patch.name = data.name.trim();
       if (!patch.name) {
@@ -82,6 +82,12 @@ export class StoreService {
       patch.shippingFee = Number(data.shippingFee);
       if (!Number.isFinite(patch.shippingFee) || patch.shippingFee < 0) {
         throw new BadRequestException('shippingFee must be 0 or more');
+      }
+    }
+    if (data.b2bMinOrder !== undefined) {
+      patch.b2bMinOrder = Number(data.b2bMinOrder);
+      if (!Number.isFinite(patch.b2bMinOrder) || patch.b2bMinOrder < 0) {
+        throw new BadRequestException('b2bMinOrder must be 0 or more');
       }
     }
     return this.prisma.store.update({

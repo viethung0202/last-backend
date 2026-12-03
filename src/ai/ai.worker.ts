@@ -85,12 +85,15 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
     const collections = job.storeId
       ? await this.prisma.collection.findMany({ where: { storeId: job.storeId }, select: { slug: true, name: true }, orderBy: { name: 'asc' }, take: 30 })
       : [];
+    // the model was trained on briefs that name the shop; a short brief without it makes the model invent a name
+    const store = job.storeId ? await this.prisma.store.findUnique({ where: { id: job.storeId }, select: { name: true } }) : null;
+    const brief = store && !job.brief.toLowerCase().includes(store.name.toLowerCase()) ? `Shop ${store.name}. ${job.brief}`.slice(0, 2000) : job.brief; // ai-service caps briefs at 2000
     let res: Response;
     try {
       res = await fetch(`${process.env.AI_SERVICE_URL!.replace(/\/$/, '')}/generate`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...(process.env.AI_SERVICE_TOKEN ? { 'x-api-key': process.env.AI_SERVICE_TOKEN } : {}) },
-        body: JSON.stringify({ brief: job.brief, collections, images: job.images ?? {} }),
+        body: JSON.stringify({ brief, collections, images: job.images ?? {} }),
         signal: AbortSignal.timeout(timeoutMs()),
       });
     } catch {
@@ -102,6 +105,24 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
       throw new Error(detail?.message ? `${detail.message}${detail.errors?.[0] ? `: ${detail.errors[0]}` : ''}` : `The AI service answered HTTP ${res.status}`);
     }
     // never trust another service's output: our own validator has the final say before anything is stored
-    return this.pages.parseData(body.page);
+    const page = this.pages.parseData(body.page) as unknown as { content: Array<{ type: string; props: Record<string, unknown> }> };
+    if (job.storeId) await this.fillImages(job.storeId, page.content);
+    return page as unknown as Prisma.InputJsonObject;
+  }
+
+  // The model may not invent image URLs, so a brief without photos gives bare sections;
+  // use the store's own product photos for the empty Hero / ImageWithText images instead.
+  private async fillImages(storeId: string, content: Array<{ type: string; props: Record<string, unknown> }>) {
+    const empty = content.filter((s) => (s.type === 'Hero' || s.type === 'ImageWithText') && !s.props.imageUrl);
+    if (!empty.length) return;
+    const images = await this.prisma.productImage.findMany({
+      where: { position: 0, url: { startsWith: 'http' }, product: { storeId, status: 'ACTIVE' } },
+      select: { url: true },
+      orderBy: { product: { createdAt: 'asc' } },
+      take: empty.length,
+    });
+    empty.forEach((section, i) => {
+      if (images[i]) section.props.imageUrl = images[i].url;
+    });
   }
 }

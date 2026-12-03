@@ -1,5 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, Put, Ip, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { OrderStatus, PaymentMethod } from '@prisma/client';
+import { Body, Controller, Delete, Get, Headers, HttpCode, Put, Ip, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { OrderStatus, PaymentMethod, Prisma } from '@prisma/client';
 import { CurrentUser } from '../auth/current-user.decorator';
 import type { AuthUser } from '../auth/token.service';
 import { MerchantAuthGuard } from '../auth/merchant-auth.guard';
@@ -22,8 +22,9 @@ export class OrderController {
 
   @Post()
   createGuestOrder(
-    @CurrentStore() store: { id: string; currency: string },
+    @CurrentStore() store: { id: string; currency: string; b2bMinOrder: Prisma.Decimal },
     @Ip() ip: string,
+    @Headers('authorization') auth: string | undefined,
     @Body()
     body: {
       guestEmail?: string;
@@ -38,7 +39,8 @@ export class OrderController {
       items?: Array<{ variantId?: string; quantity?: number }>;
     },
   ) {
-    return this.orders.createGuestOrder(store, body, ip);
+    const [type, token] = auth?.split(' ') ?? [];
+    return this.orders.createGuestOrder(store, body, ip, type === 'Bearer' ? token : undefined);
   }
 
   @Get(':orderId')

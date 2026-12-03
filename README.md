@@ -1,105 +1,54 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Hula Backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API for Hula, a multi-tenant e-commerce SaaS (Shopify-style) with an AI page builder.
+NestJS 11 + Prisma 6 + PostgreSQL. One shared database; every business table has `storeId`.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
-
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
+## Setup
 
 ```bash
-$ npm install
+npm install
+cp .env.example .env          # fill in the values; each variable is explained there
+npx prisma migrate deploy     # apply migrations
+npm run build
 ```
 
-## Environment
-
-Copy `.env.example` to `.env` and fill in the real values before running the backend.
-
-## Compile and run the project
+The app does not load `.env` by itself. Run it with the variables exported:
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# short watch mode alias
-$ npm run dev
-
-# production mode
-$ npm run start:prod
+set -a && . ./.env && set +a && node dist/main     # or: npm run dev
 ```
 
-## Run tests
+Local database: `docker compose up -d postgres` in the repo root (port 5433).
+
+## Modules (`src/`)
+
+| Module | What it does |
+|---|---|
+| `auth` | Merchant register/login, HMAC tokens (`TokenService`; customer tokens use a separate key), guards: `MerchantAuthGuard`, `StoreMemberGuard`, `StoreOwnerGuard` |
+| `store` | Stores, members (OWNER/STAFF), domains, settings; `TenantGuard` resolves `:storeSlug` and sets `request.store` |
+| `product` | Products with options/variants/images, collections link, **metafield definitions** (`/stores/:slug/metafields`) and typed `Product.metafields` values |
+| `collection`, `catalog` | Collections; shared category list |
+| `customer` | Merchant customer list/detail, **B2B terms** (company, tax code, wholesale %), storefront **customer accounts** (`/stores/:slug/account`: register, login, profile + orders) |
+| `order` | Checkout (guest or signed-in customer; B2B price and wholesale minimum enforced on the server), draft orders, fulfilment, refunds, unpaid-order expiry |
+| `payment` | VNPAY sandbox (signed redirect + IPN verification), COD, per-store payment methods |
+| `shipping` | Flat fee or GHN (quote, create shipment) |
+| `discount` | Discount codes (percent/fixed, limits, dates) |
+| `page` | Page builder data: draft + immutable published versions, restore |
+| `ai` | AI page jobs (in-process worker, quota per store) calling the `ai` service |
+| `platform` | Platform admin: stores, merchants, templates, VNPAY credentials |
+| `dashboard` | Admin home: sales series by day, orders, to-do counts |
+
+## Tests
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm test                                  # unit tests (jest)
+API=http://localhost:3000 bash test/smoke.sh   # API smoke tests: test/smoke-*.sh, local DB only
 ```
 
-## Deployment
+`test/demo/` has a Playwright run-through of the demo; `test/load/` the k6 load tests; `deploy/` the NGINX + N instances setup (see `deploy/README.md`).
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## Multi-tenancy
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- Routes are `/stores/:storeSlug/...`; `TenantGuard` loads the store, handlers read it with `@CurrentStore()`.
+- Storefronts on a subdomain or custom domain call `GET /stores/by-host/:hostname` first.
+- Write routes add `MerchantAuthGuard` + `StoreMemberGuard` (or `StoreOwnerGuard` for settings).

@@ -64,6 +64,10 @@ export class CollectionService {
     const slug = value
       .trim()
       .toLowerCase()
+      // "Cà phê hạt" -> "ca-phe-hat", not "c-ph-h-t": drop Vietnamese tone marks first (same as page slugs)
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/đ/g, 'd')
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
     if (!slug) {

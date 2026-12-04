@@ -93,12 +93,18 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
       // a section job (page editor "Rewrite / Create with AI") asks for that one section: a few seconds, not a page.
       // A Card has no model section of its own: its copy comes from an ImageWithText (the editor maps the props).
       const type = job.section === 'Card' ? 'ImageWithText' : job.section;
-      res = await fetch(`${process.env.AI_SERVICE_URL!.replace(/\/$/, '')}/${type ? 'generate-section' : 'generate'}`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', ...(process.env.AI_SERVICE_TOKEN ? { 'x-api-key': process.env.AI_SERVICE_TOKEN } : {}) },
-        body: JSON.stringify({ brief, collections, images: job.images ?? {}, ...(type ? { type } : {}) }),
-        signal: AbortSignal.timeout(timeoutMs()),
-      });
+      const post = (path: string) =>
+        fetch(`${process.env.AI_SERVICE_URL!.replace(/\/$/, '')}/${path}`, {
+          method: 'POST',
+          // ngrok's free plan may answer with a browser warning page instead of forwarding; this header skips it
+          headers: { 'content-type': 'application/json', 'ngrok-skip-browser-warning': '1', ...(process.env.AI_SERVICE_TOKEN ? { 'x-api-key': process.env.AI_SERVICE_TOKEN } : {}) },
+          body: JSON.stringify({ brief, collections, images: job.images ?? {}, ...(type ? { type } : {}) }),
+          signal: AbortSignal.timeout(timeoutMs()),
+        });
+      res = await post(type ? 'generate-section' : 'generate');
+      // an older ai-service (e.g. a Colab still running an old ai.zip) has no /generate-section: write the whole page,
+      // the page editor picks the section out of it (slower, same result)
+      if (type && res.status === 404) res = await post('generate');
     } catch (e) {
       this.log.warn(`AI service request failed: ${(e as Error).message} ${String((e as { cause?: unknown }).cause ?? '')}`);
       throw new Error('The AI service did not answer in time. Try again later.');

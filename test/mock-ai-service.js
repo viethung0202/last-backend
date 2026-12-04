@@ -1,6 +1,7 @@
 // Stand-in for the AI service, for smoke-ai.sh. Usage: node test/mock-ai-service.js <port> <api-key>
 // Echoes a valid page that links to the first collection sent. Fails (502) while /tmp/mock-ai-fail exists
-// and returns an invalid page while /tmp/mock-ai-bad exists. /generate-section {type} answers one section of that type.
+// and returns an invalid page while /tmp/mock-ai-bad exists. /generate-section {type} answers one section of that type,
+// or 404 while /tmp/mock-ai-old exists (an ai-service from before that endpoint).
 const http = require('http');
 const fs = require('fs');
 const [port, key] = [process.argv[2], process.argv[3]];
@@ -12,6 +13,7 @@ http.createServer((req, res) => {
     const send = (code, body) => { res.statusCode = code; res.setHeader('content-type', 'application/json'); res.end(JSON.stringify(body)); };
     if (!['/generate', '/generate-section'].includes(req.url) || req.headers['x-api-key'] !== key) return send(401, { detail: 'bad key' });
     const { brief, collections, type } = JSON.parse(raw);
+    if (req.url === '/generate-section' && fs.existsSync('/tmp/mock-ai-old')) return send(404, { detail: 'Not Found' });
     if (req.url === '/generate-section') {
       const props = { Hero: hero, Banner: { text: brief.slice(0, 30), link: '', tone: 'accent' }, RichText: { heading: 'H', text: 'T', align: 'left' },
         ImageWithText: { imageUrl: '', title: brief.slice(0, 30), text: 'T', buttonLabel: '', buttonLink: '', imagePosition: 'right' } }[type];

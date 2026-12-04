@@ -13,7 +13,7 @@ body() { cat $F; }
 json=(-H 'content-type: application/json')
 rm -f /tmp/mock-ai-fail /tmp/mock-ai-bad
 node test/mock-ai-service.js 4998 k & MOCK=$!
-trap 'kill $MOCK 2>/dev/null; rm -f /tmp/mock-ai-fail /tmp/mock-ai-bad $F' EXIT
+trap 'kill $MOCK 2>/dev/null; rm -f /tmp/mock-ai-fail /tmp/mock-ai-bad /tmp/mock-ai-old $F' EXIT
 sleep 1
 login() { # register, or sign in if the account already exists
   local t; t=$(curl -s "$API/auth/register" "${json[@]}" -d "{\"email\":\"$1\",\"password\":\"password123\",\"name\":\"A\"}" | jq -r '.token // empty')
@@ -71,6 +71,11 @@ for t in Banner Card; do
   [ "$(body | jq -c '[.result.content[].type]')" = "[\"$want\"]" ] || fail "section $t result $(body)"
 done
 [ "$(req "$S/ai/pages" -X POST "${D[@]}" -d "{\"brief\":\"$BRIEF\",\"section\":\"Spacer\"}")" = 400 ] || fail "unknown section type accepted"
+# an older ai-service without /generate-section (old ai.zip on Colab): falls back to a whole page, the editor picks the section
+touch /tmp/mock-ai-old
+req "$S/ai/pages" -X POST "${D[@]}" -d "{\"brief\":\"$BRIEF\",\"section\":\"Hero\"}" >/dev/null; J=$(body | jq -r .id)
+[ "$(wait_job $J)" = SUCCEEDED ] && [ "$(body | jq -r '.result.content[0].type')" = Hero ] || fail "fallback to /generate $(body)"
+rm /tmp/mock-ai-old
 [ "$(req "$S/ai/pages" "${D[@]}")" = 200 ] && [ "$(body | jq '[.[] | select(.status=="SUCCEEDED")] | length')" -le 4 ] || fail "section jobs listed as page jobs"
 
 # --- platform admin: template job, result becomes an unpublished AI template

@@ -1,0 +1,93 @@
+<!doctype html>
+<!-- Demo third-party app block for Hula ("Store Locator" by Demo Apps Co.).
+     Loaded in a sandboxed iframe with ?shop=<store>&heading=...&address=...&hours=...&phone=...&zoom=13|15|17.
+     The address is geocoded with OpenStreetMap Nominatim (keyless, CORS open) and drawn from OSM map tiles
+     (plain images, so it works inside the sandbox without a maps library); "Directions" opens Google Maps.
+     ponytail: OSM's free services suit a demo's traffic; a real app would use a paid tile/geocoding plan. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Store location</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; color: #1a1a1a; }
+  .box { display: grid; grid-template-columns: 1fr 1.4fr; gap: 20px; padding: 20px 16px; }
+  h2 { margin: 0 0 12px; font-size: 22px; }
+  dl { margin: 0; display: grid; gap: 10px; }
+  dt { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #8a8a8a; }
+  dd { margin: 2px 0 0; }
+  a.btn { display: inline-block; margin-top: 16px; padding: 10px 18px; background: #1a1a1a; color: #fff; border-radius: 6px; text-decoration: none; }
+  .map { position: relative; height: 340px; overflow: hidden; border-radius: 10px; background: #e8e4da; }
+  .map img.tile { position: absolute; width: 256px; height: 256px; }
+  .pin { position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; margin: -32px 0 0 -16px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+  .credit { position: absolute; right: 0; bottom: 0; padding: 2px 6px; font-size: 11px; background: rgba(255,255,255,.8); }
+  .credit a { color: inherit; }
+  @media (max-width: 560px) { .box { grid-template-columns: 1fr; } .map { height: 260px; } }
+</style>
+</head>
+<body>
+<div class="box" id="box">
+  <div>
+    <h2 id="heading"></h2>
+    <dl id="info"></dl>
+    <a class="btn" id="dir" target="_blank" rel="noopener"></a>
+  </div>
+  <div class="map" id="map" role="img" aria-label="Map"></div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search)
+  const vi = navigator.language.toLowerCase().startsWith('vi')
+  const T = vi ? { address: 'Địa chỉ', hours: 'Giờ mở cửa', phone: 'Điện thoại', dir: 'Chỉ đường' } : { address: 'Address', hours: 'Opening hours', phone: 'Phone', dir: 'Get directions' }
+  const address = q.get('address') || ''
+  document.getElementById('heading').textContent = q.get('heading') || 'Visit our store'
+  const info = document.getElementById('info')
+  for (const [key, value] of [['address', address], ['hours', q.get('hours')], ['phone', q.get('phone')]]) {
+    if (!value) continue
+    const dd = document.createElement('dd')
+    if (key === 'phone') dd.append(Object.assign(document.createElement('a'), { href: 'tel:' + value.replace(/[^\d+]/g, ''), target: '_top', textContent: value }))
+    else dd.textContent = value
+    const row = document.createElement('div')
+    row.append(Object.assign(document.createElement('dt'), { textContent: T[key] }), dd)
+    info.append(row)
+  }
+  const zoom = ['13', '15', '17'].includes(q.get('zoom')) ? q.get('zoom') : '15'
+  const map = document.getElementById('map')
+  // Web Mercator: lat/lon -> pixel position in the world map at this zoom; tiles are 256px images
+  function draw(lat, lon) {
+    const z = Number(zoom), n = 256 * 2 ** z
+    const px = ((lon + 180) / 360) * n
+    const rad = (lat * Math.PI) / 180
+    const py = ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n
+    const [w, h] = [map.clientWidth, map.clientHeight]
+    const [left, top] = [px - w / 2, py - h / 2] // world pixel at the map's top-left corner
+    for (let tx = Math.floor(left / 256); tx * 256 < left + w; tx++) {
+      for (let ty = Math.floor(top / 256); ty * 256 < top + h; ty++) {
+        map.append(Object.assign(document.createElement('img'), {
+          className: 'tile', alt: '', src: 'https://tile.openstreetmap.org/' + z + '/' + tx + '/' + ty + '.png',
+          style: 'left:' + Math.round(tx * 256 - left) + 'px;top:' + Math.round(ty * 256 - top) + 'px',
+        }))
+      }
+    }
+    const credit = Object.assign(document.createElement('span'), { className: 'credit' })
+    credit.append('© ', Object.assign(document.createElement('a'), { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener', textContent: 'OpenStreetMap' }))
+    const pin = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    pin.setAttribute('viewBox', '0 0 24 24'); pin.setAttribute('class', 'pin')
+    pin.innerHTML = '<path fill="#d93025" stroke="#fff" stroke-width="1.2" d="M12 23s-7.5-7.1-7.5-13A7.5 7.5 0 0 1 19.5 10c0 5.9-7.5 13-7.5 13z"/><circle cx="12" cy="10" r="2.8" fill="#fff"/>'
+    map.append(pin, credit)
+  }
+  if (address) {
+    fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(address))
+      .then((r) => r.json())
+      .then(([hit]) => (hit ? draw(Number(hit.lat), Number(hit.lon)) : map.remove()))
+      .catch(() => map.remove())
+  } else map.remove()
+  const dir = document.getElementById('dir')
+  dir.href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(address)
+  dir.textContent = T.dir
+  // tell Hula how tall we are
+  const box = document.getElementById('box')
+  const resize = () => parent.postMessage({ type: 'hula:resize', height: box.offsetHeight }, '*')
+  new ResizeObserver(resize).observe(document.body); resize()
+</script>
+</body>
+</html>

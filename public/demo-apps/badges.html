@@ -1,0 +1,71 @@
+<!doctype html>
+<!-- Demo third-party app block for Hula ("Trust Badges & Social" by Demo Apps Co.).
+     Loaded in a sandboxed iframe with ?shop=<store>&heading=...&badges=a,b,c&facebook=&zalo=&tiktok=&theme=light|dark.
+     Each badge gets an icon picked from its words (shipping, returns, payment, cash...). -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Trust badges</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; }
+  .box { padding: 20px 16px; text-align: center; }
+  .light { background: #f6f6f4; color: #1a1a1a; --muted: #6b6b6b; --chip: #fff; }
+  .dark { background: #141414; color: #f3f3f3; --muted: #a3a3a3; --chip: #232323; }
+  h2 { margin: 0 0 14px; font-size: 18px; }
+  .badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 28px; }
+  .badge { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  .badge svg { width: 26px; height: 26px; flex: none; }
+  .social { display: flex; justify-content: center; gap: 10px; margin-top: 16px; }
+  .social a { padding: 7px 14px; border-radius: 999px; background: var(--chip); color: inherit; text-decoration: none; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="box" id="box"><h2 id="heading"></h2><div class="badges" id="badges"></div><div class="social" id="social"></div></div>
+<script>
+  const q = new URLSearchParams(location.search)
+  const box = document.getElementById('box')
+  box.className = 'box ' + (q.get('theme') === 'dark' ? 'dark' : 'light')
+  document.getElementById('heading').textContent = q.get('heading') || ''
+  if (!q.get('heading')) document.getElementById('heading').remove()
+  // static icon markup from Lucide (ISC license), never built from settings
+  const path = {
+    truck: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+    back: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    cash: '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+    check: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+  }
+  const pick = (text) => {
+    const s = text.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase()
+    if (/ship|giao|van chuyen|freeship/.test(s)) return 'truck'
+    if (/return|doi|tra hang|hoan/.test(s)) return 'back'
+    if (/cash|cod|tien mat|nhan hang/.test(s)) return 'cash'
+    if (/pay|secure|thanh toan|bao mat/.test(s)) return 'lock'
+    return 'check'
+  }
+  const ns = 'http://www.w3.org/2000/svg'
+  const icon = (name) => {
+    const svg = document.createElementNS(ns, 'svg')
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor')
+    svg.setAttribute('stroke-width', '1.75'); svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round')
+    svg.innerHTML = path[name]
+    return svg
+  }
+  const list = document.getElementById('badges')
+  for (const text of (q.get('badges') || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 8)) {
+    const badge = document.createElement('div'); badge.className = 'badge'
+    badge.append(icon(pick(text)), Object.assign(document.createElement('span'), { textContent: text }))
+    list.append(badge)
+  }
+  const social = document.getElementById('social')
+  for (const [key, label] of [['facebook', 'Facebook'], ['zalo', 'Zalo'], ['tiktok', 'TikTok']]) {
+    const url = q.get(key) || ''
+    if (/^https:\/\//i.test(url)) social.append(Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener', textContent: label }))
+  }
+  // tell Hula how tall we are
+  const resize = () => parent.postMessage({ type: 'hula:resize', height: box.offsetHeight }, '*')
+  new ResizeObserver(resize).observe(document.body); resize()
+</script>
+</body>
+</html>

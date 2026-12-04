@@ -50,6 +50,7 @@ model Store {
   metafieldDefinitions  MetafieldDefinition[]
   metaobjectDefinitions MetaobjectDefinition[]
   apps                  StoreApp[]
+  appReviews            AppReview[]
 }
 
 enum MetafieldType {
@@ -82,6 +83,22 @@ model App {
   published   Boolean    @default(true)
   createdAt   DateTime   @default(now())
   installs    StoreApp[]
+}
+
+// Data of the demo "Product Reviews" app (backend/src/apps/reviews.controller.ts). A real third-party app
+// would keep this in its own database; the demo app's backend lives in this API to keep the thesis setup small.
+model AppReview {
+  id        String   @id @default(cuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name      String
+  rating    Int
+  body      String
+  createdAt DateTime @default(now())
+
+  @@index([storeId, productId])
 }
 
 // An app installed on a store: its blocks show up in that store's page builder and storefront.
@@ -237,6 +254,7 @@ model Product {
   options     ProductOption[]
   variants    ProductVariant[]
   collections ProductCollection[]
+  appReviews  AppReview[]
 
   @@index([storeId])
   @@index([categoryId])

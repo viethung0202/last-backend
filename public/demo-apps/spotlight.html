@@ -1,0 +1,65 @@
+<!doctype html>
+<!-- Demo third-party app block for Hula ("Product Spotlight" by Demo Apps Co.).
+     Loaded in a sandboxed iframe with ?shop=<store>&heading=...&product=<name, blank = newest>&buttonLabel=...&layout=left|right.
+     Reads the shop's catalog through Hula's public API (the server that serves this file):
+     GET /stores/<shop> and /stores/<shop>/products. The buy button opens the product page in the shop. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Spotlight</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; color: #1a1a1a; }
+  .box { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center; padding: 20px 16px; }
+  .box.right .media { order: 2; }
+  .media img, .media .ph { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: #f1f1f1; display: block; }
+  .eyebrow { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #8a8a8a; }
+  h2 { margin: 6px 0 8px; font-size: 26px; }
+  .price { font-size: 20px; font-weight: 600; }
+  .price s { margin-left: 8px; font-weight: 400; color: #8a8a8a; font-size: 16px; }
+  p.desc { color: #555; line-height: 1.5; }
+  a.btn { display: inline-block; margin-top: 8px; padding: 12px 22px; background: #1a1a1a; color: #fff; border-radius: 6px; text-decoration: none; }
+  .muted { color: #8a8a8a; padding: 20px 16px; margin: 0; }
+  @media (max-width: 520px) { .box { grid-template-columns: 1fr; } .box.right .media { order: 0; } }
+</style>
+</head>
+<body>
+<div id="root"><p class="muted">…</p></div>
+<script>
+  const q = new URLSearchParams(location.search)
+  const shop = encodeURIComponent(q.get('shop') || '')
+  const api = new URL(location.href).origin
+  // the shop page that embeds us (its origin is all a cross-origin referrer carries; the storefront routes by hash)
+  const shopUrl = document.referrer ? new URL(document.referrer).origin + '/' : ''
+  const root = document.getElementById('root')
+  const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e }
+  const plain = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase()
+
+  async function load() {
+    const [store, products] = await Promise.all([fetch(api + '/stores/' + shop).then((r) => r.json()), fetch(api + '/stores/' + shop + '/products').then((r) => r.json())])
+    const live = (Array.isArray(products) ? products : []).filter((p) => p.status === 'ACTIVE' && p.variants.length)
+    const wanted = plain(q.get('product'))
+    const product = wanted ? live.find((p) => plain(p.name).includes(wanted)) : live.sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+    if (!product) return root.replaceChildren(el('p', { className: 'muted', textContent: 'No matching product yet.' }))
+    const money = (n) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: store.currency || 'VND' }).format(Number(n))
+    const variant = product.variants.reduce((a, b) => (Number(b.price) < Number(a.price) ? b : a))
+    const image = product.images[0]
+    const compare = variant.compareAtPrice && Number(variant.compareAtPrice) > Number(variant.price) ? el('s', { textContent: money(variant.compareAtPrice) }) : ''
+    root.replaceChildren(el('div', { className: 'box ' + (q.get('layout') === 'right' ? 'right' : 'left') },
+      el('div', { className: 'media' }, image && /^https?:\/\//.test(image.url) ? el('img', { src: image.url, alt: image.alt || product.name }) : el('div', { className: 'ph' })),
+      el('div', {},
+        el('p', { className: 'eyebrow', textContent: q.get('heading') || 'Featured product' }),
+        el('h2', { textContent: product.name }),
+        el('div', { className: 'price' }, money(variant.price), compare),
+        el('p', { className: 'desc', textContent: String(product.description || '').slice(0, 180) }),
+        el('a', { className: 'btn', href: shopUrl + '#/products/' + encodeURIComponent(product.id), target: '_top', textContent: q.get('buttonLabel') || 'Shop now' }),
+      ),
+    ))
+  }
+  load().catch(() => root.replaceChildren(el('p', { className: 'muted', textContent: 'Could not load the product.' })))
+  // tell Hula how tall we are
+  const resize = () => parent.postMessage({ type: 'hula:resize', height: root.offsetHeight }, '*')
+  new ResizeObserver(resize).observe(document.body); resize()
+</script>
+</body>
+</html>

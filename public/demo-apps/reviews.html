@@ -1,0 +1,104 @@
+<!doctype html>
+<!-- Demo third-party app block for Hula ("Product Reviews" by Demo Apps Co.).
+     Loaded in a sandboxed iframe with ?shop=<store>&product=<id>&heading=...&perPage=5&theme=light|dark
+     (product is set on the product page template). Its own backend: /app-api/reviews/<shop>/<product>
+     on the server that serves this file. Reviews are shopper text: only ever set with textContent. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Reviews</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; }
+  .box { padding: 20px 16px; }
+  .light { background: #fff; color: #1a1a1a; --line: #e6e6e6; --muted: #6b6b6b; --star: #f5a524; --btn: #1a1a1a; --btn-text: #fff; }
+  .dark { background: #141414; color: #f3f3f3; --line: #333; --muted: #a3a3a3; --star: #ffc24b; --btn: #f3f3f3; --btn-text: #141414; }
+  h2 { margin: 0 0 6px; font-size: 20px; }
+  .summary { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; color: var(--muted); }
+  .stars { display: inline-flex; gap: 2px; vertical-align: middle; }
+  .stars svg { width: 16px; height: 16px; fill: var(--line); }
+  .stars svg.on { fill: var(--star); }
+  .pick { display: flex; gap: 4px; }
+  .pick button { padding: 2px; background: none; }
+  .pick svg { width: 26px; height: 26px; }
+  .review { padding: 12px 0; border-top: 1px solid var(--line); }
+  .review p { margin: 6px 0 0; white-space: pre-wrap; }
+  .meta { display: flex; gap: 8px; align-items: baseline; }
+  .meta small { color: var(--muted); }
+  button { font: inherit; padding: 8px 14px; border: 0; border-radius: 6px; background: var(--btn); color: var(--btn-text); cursor: pointer; }
+  button.link { background: none; color: inherit; text-decoration: underline; padding: 8px 0; }
+  form { display: grid; gap: 8px; margin: 12px 0; }
+  input, select, textarea { font: inherit; padding: 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
+  .error { color: #d33; }
+  .muted { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="box" id="box"></div>
+<script>
+  const q = new URLSearchParams(location.search)
+  const vi = navigator.language.toLowerCase().startsWith('vi')
+  const T = vi
+    ? { none: 'Chưa có đánh giá nào. Hãy là người đầu tiên!', write: 'Viết đánh giá', name: 'Tên của bạn', text: 'Cảm nhận về sản phẩm', send: 'Gửi đánh giá', more: 'Xem thêm', reviews: 'đánh giá', thanks: 'Cảm ơn bạn đã đánh giá!', place: 'Đặt khối này vào template trang sản phẩm (Cửa hàng online → Pages → Trang sản phẩm) để hiện đánh giá của từng sản phẩm.', fail: 'Không tải được đánh giá.' }
+    : { none: 'No reviews yet. Be the first!', write: 'Write a review', name: 'Your name', text: 'What did you think?', send: 'Submit review', more: 'Show more', reviews: 'reviews', thanks: 'Thanks for your review!', place: 'Add this block to the product page template (Online store → Pages → Product page) to show each product\'s reviews.', fail: 'Could not load reviews.' }
+  const box = document.getElementById('box')
+  box.className = 'box ' + (q.get('theme') === 'dark' ? 'dark' : 'light')
+  const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e }
+  const STAR = '<path d="M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z"/>'
+  const star = (on) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.innerHTML = STAR; if (on) s.classList.add('on'); return s }
+  const stars = (n) => el('span', { className: 'stars', role: 'img', ariaLabel: n + '/5' }, ...[1, 2, 3, 4, 5].map((i) => star(i <= Math.round(n))))
+  const api = new URL(location.href).origin + '/app-api/reviews/' + encodeURIComponent(q.get('shop') || '') + '/' + encodeURIComponent(q.get('product') || '')
+  const perPage = Math.max(1, Math.min(50, Number(q.get('perPage')) || 5))
+  let data = { average: null, count: 0, reviews: [] }, shown = perPage, writing = false, message = ''
+
+  function render() {
+    box.replaceChildren(el('h2', { textContent: q.get('heading') || 'Customer reviews' }))
+    if (!q.get('product')) return box.append(el('p', { className: 'muted', textContent: T.place }))
+    box.append(el('div', { className: 'summary' },
+      ...(data.count ? [stars(data.average), el('span', { textContent: data.average + '/5 · ' + data.count + ' ' + T.reviews })] : [el('span', { textContent: T.none })]),
+    ))
+    if (message) box.append(el('p', { className: message === T.thanks ? 'muted' : 'error', textContent: message }))
+    if (writing) {
+      const name = el('input', { placeholder: T.name, maxLength: 60, required: true })
+      const rating = { value: 5 }
+      const pick = el('div', { className: 'pick stars' })
+      const paint = () => pick.replaceChildren(...[1, 2, 3, 4, 5].map((n) => el('button', { type: 'button', ariaLabel: n + '/5', onclick: () => { rating.value = n; paint() } }, star(n <= rating.value))))
+      paint()
+      const text = el('textarea', { placeholder: T.text, rows: 3, maxLength: 1000, required: true })
+      const form = el('form', {}, name, pick, text, el('button', { type: 'submit', textContent: T.send }))
+      form.onsubmit = async (e) => {
+        e.preventDefault()
+        const res = await fetch(api, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: name.value, rating: Number(rating.value), body: text.value }) })
+        const body = await res.json().catch(() => ({}))
+        if (!res.ok) { message = String(body.message || T.fail); return render() }
+        writing = false; message = T.thanks
+        await load()
+      }
+      box.append(form)
+    } else {
+      box.append(el('button', { textContent: T.write, onclick: () => { writing = true; message = ''; render() } }))
+    }
+    for (const r of data.reviews.slice(0, shown)) {
+      box.append(el('div', { className: 'review' },
+        el('div', { className: 'meta' }, stars(r.rating), el('strong', { textContent: r.name }), el('small', { textContent: new Date(r.createdAt).toLocaleDateString() })),
+        el('p', { textContent: r.body }),
+      ))
+    }
+    if (data.reviews.length > shown) box.append(el('button', { className: 'link', textContent: T.more, onclick: () => { shown += perPage; render() } }))
+  }
+
+  async function load() {
+    if (q.get('product')) {
+      const res = await fetch(api).catch(() => null)
+      if (res && res.ok) data = await res.json()
+      else message = res && res.status === 404 ? '' : T.fail
+    }
+    render()
+  }
+  load()
+  // tell Hula how tall we are
+  const resize = () => parent.postMessage({ type: 'hula:resize', height: box.offsetHeight }, '*')
+  new ResizeObserver(resize).observe(document.body); resize()
+</script>
+</body>
+</html>

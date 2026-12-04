@@ -128,4 +128,16 @@ eid=$(body | jq -r .id)
 [ "$(req "$S/pages" "${own[@]}" "${json[@]}" -d '{"title":"Col","data":{"content":[{"type":"CollectionMetafields","props":{"collection":"team-picks"}},{"type":"CollectionMain","props":{}}]}}')" = 201 ] || fail "collection metafields block $(body)"
 [ "$(req -X DELETE "$S/metaobjects/$mid" "${own[@]}")" = 200 ] && [ "$(req "$S/metaobjects" >/dev/null; body | jq length)" = 0 ] || fail "delete metaobject (entries cascade)"
 
+# demo app with its own backend: Product Reviews (only for stores that installed it)
+pid=$(req "$S/products" >/dev/null; body | jq -r '.[0].id'); R="$API/app-api/reviews/$slug/$pid"
+[ "$(req "$R")" = 404 ] || fail "reviews before install"
+[ "$(req -X POST "$S/apps/app_demo_reviews" "${own[@]}")" = 201 ] || fail "install reviews $(body)"
+[ "$(req "$R")" = 200 ] && [ "$(body | jq -c '[.count,.average]')" = '[0,null]' ] || fail "empty reviews $(body)"
+[ "$(req "$R" "${json[@]}" -d '{"name":"An","rating":6,"body":"Great"}')" = 400 ] || fail "rating 6 accepted"
+[ "$(req "$R" "${json[@]}" -d '{"name":"An","rating":5,"body":"<b>Great</b> coffee"}')" = 201 ] || fail "post review $(body)"
+[ "$(req "$R" "${json[@]}" -d '{"name":"Binh","rating":4,"body":"Good"}')" = 201 ] || fail "second review"
+[ "$(req "$R")" = 200 ] && [ "$(body | jq -c '[.count,.average,.reviews[1].body]')" = '[2,4.5,"<b>Great</b> coffee"]' ] || fail "review stats $(body)"
+[ "$(req "$API/app-api/reviews/$slug/nope")" = 404 ] || fail "unknown product"
+req -X DELETE "$S/apps/app_demo_reviews" "${own[@]}" >/dev/null
+
 echo "admin smoke OK"

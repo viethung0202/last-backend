@@ -519,7 +519,7 @@ export class OrderService {
       throw new UnauthorizedException('Your session expired. Sign in again.');
     }
     const customer = await this.prisma.customer.findFirst({
-      where: { id, storeId, passwordHash: { not: null } },
+      where: { id, storeId, passwordSetAt: { not: null } },
       select: { email: true, b2bDiscount: true },
     });
     if (!customer) throw new UnauthorizedException('Your session expired. Sign in again.');

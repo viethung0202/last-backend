@@ -1,4 +1,6 @@
-import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import { passwordFingerprint, readLink, signLink } from '../customer/account-links';
+import { sendMail } from '../mail/mail';
 import { PrismaService } from '../prisma/prisma.service';
 import { hashPassword, verifyPassword } from './password';
 import { TokenService } from './token.service';
@@ -47,6 +49,33 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
+    const publicUser = { id: user.id, email: user.email, name: user.name };
+    return { user: publicUser, token: this.tokens.sign(publicUser) };
+  }
+
+  // Merchant "forgot password": a 1-hour signed link to the admin (ADMIN_URL), dead once the password changes.
+  // Same answer whether or not the email has an account. Also how a Google-created merchant sets a password.
+  async forgot(rawEmail: string | undefined) {
+    const email = this.requiredEmail(rawEmail);
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (user) {
+      const link = `${(process.env.ADMIN_URL ?? 'http://localhost:5199').replace(/\/$/, '')}/#/reset/${signLink(user.id, 'admin-reset', 3600, user.passwordHash)}`;
+      sendMail(
+        email,
+        'Đặt lại mật khẩu Hula / Reset your Hula password',
+        `Chào ${user.name},\n\nBấm vào link dưới đây để đặt mật khẩu mới cho tài khoản quản trị Hula (hiệu lực 1 giờ, dùng được một lần):\n${link}\n\nNếu bạn không yêu cầu, hãy bỏ qua email này.\n\n---\nOpen the link above to choose a new password for your Hula admin account (valid for 1 hour, works once).`,
+      ).catch((e: Error) => new Logger('AuthMail').error(`mail to ${email} failed: ${e.message}`));
+    }
+    return { ok: true };
+  }
+
+  async reset(token: string | undefined, rawPassword: string | undefined) {
+    const link = readLink(token, 'admin-reset');
+    const password = this.requiredPassword(rawPassword);
+    const user = await this.prisma.user.findUnique({ where: { id: link.sub } });
+    // a used link no longer matches: the password hash it was issued for has changed
+    if (!user || passwordFingerprint(user.passwordHash) !== link.ph) throw new BadRequestException('This link is invalid or has expired');
+    await this.prisma.user.update({ where: { id: user.id }, data: { passwordHash: hashPassword(password) } });
     const publicUser = { id: user.id, email: user.email, name: user.name };
     return { user: publicUser, token: this.tokens.sign(publicUser) };
   }

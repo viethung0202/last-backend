@@ -1,4 +1,6 @@
-import { BadRequestException, Body, ConflictException, Controller, Get, Headers, Ip, Logger, Post, UnauthorizedException, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, ConflictException, Controller, Get, Headers, Ip, Logger, Post, Res, UnauthorizedException, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
+import { googleEnabled, startUrl, STATE_COOKIE, stateCookie } from './google';
 import { Customer, OrderStatus } from '@prisma/client';
 import { hashPassword, verifyPassword } from '../auth/password';
 import { TokenService } from '../auth/token.service';
@@ -7,7 +9,7 @@ import { CurrentStore } from '../store/current-store.decorator';
 import { TenantGuard } from '../store/tenant.guard';
 import { assertNotLimited, clearHits, limit, recordHit } from '../auth/rate-limit';
 import { sendMail } from '../mail/mail';
-import { passwordFingerprint, readLink, signLink } from './account-links';
+import { passwordFingerprint, readLink, signLink, storeUrl } from './account-links';
 
 type Store = { id: string; name: string; slug: string; theme?: unknown };
 const MIN = 60_000;
@@ -33,7 +35,7 @@ export class AccountController {
     if (password.length < 8) throw new BadRequestException('Password must be at least 8 characters');
     if (!name) throw new BadRequestException('Name is required');
     const existing = await this.prisma.customer.findUnique({ where: { storeId_email: { storeId: store.id, email } } });
-    if (existing?.passwordHash) throw new ConflictException('An account with this email already exists. Sign in instead.');
+    if (existing?.passwordSetAt) throw new ConflictException('An account with this email already exists. Sign in instead.');
     // a guest checkout already created this customer: turn it into an account. passwordSetAt hides the
     // guest-era orders, since nobody has proven they own this email address
     const data = { name, passwordHash: hashPassword(password), passwordSetAt: new Date() };
@@ -61,6 +63,29 @@ export class AccountController {
     return this.session(customer);
   }
 
+  // storefront shows the Google button only when the platform has Google credentials
+  @Get('google/enabled')
+  google() {
+    return { enabled: googleEnabled() };
+  }
+
+  // full-page navigation from the storefront: off to Google (see google.ts)
+  @Get('google/start')
+  googleStart(@CurrentStore() store: Store, @Res() res: Response) {
+    const { url, nonce } = startUrl({ store: store.slug });
+    res.cookie(STATE_COOKIE, nonce, stateCookie());
+    res.redirect(url);
+  }
+
+  // the storefront trades the short-lived code from the callback redirect for a session
+  @Post('google/exchange')
+  async googleExchange(@CurrentStore() store: Store, @Body() body: { code?: string }) {
+    const link = readLink(body.code, 'google');
+    const customer = await this.prisma.customer.findFirst({ where: { id: link.sub, storeId: store.id, passwordSetAt: { not: null } } });
+    if (!customer) throw new BadRequestException('This link is invalid or has expired');
+    return this.session(customer);
+  }
+
   // Always the same answer, so the form can't be used to find out who has an account here.
   @Post('forgot')
   async forgot(@CurrentStore() store: Store, @Body() body: Credentials, @Ip() ip: string) {
@@ -68,8 +93,9 @@ export class AccountController {
     limit(`forgot:${store.id}:${email}`, 3, 60 * MIN);
     limit(`forgot-ip:${ip}`, 10, 60 * MIN);
     const customer = await this.prisma.customer.findUnique({ where: { storeId_email: { storeId: store.id, email } } });
-    if (customer?.passwordHash) {
-      const link = `${await this.storeUrl(store)}/#/account/reset/${signLink(customer.id, 'reset', 3600, customer.passwordHash)}`;
+    // also for Google-only accounts (no password yet): the link lets them set one
+    if (customer?.passwordSetAt) {
+      const link = `${await storeUrl(this.prisma, store)}/#/account/reset/${signLink(customer.id, 'reset', 3600, customer.passwordHash)}`;
       const vi = this.vi(store);
       this.mail(
         email,
@@ -87,7 +113,7 @@ export class AccountController {
     const link = readLink(body.token, 'reset');
     const password = body.password ?? '';
     if (password.length < 8) throw new BadRequestException('Password must be at least 8 characters');
-    const customer = await this.prisma.customer.findFirst({ where: { id: link.sub, storeId: store.id, passwordHash: { not: null } } });
+    const customer = await this.prisma.customer.findFirst({ where: { id: link.sub, storeId: store.id, passwordSetAt: { not: null } } });
     // a used link no longer matches: the password hash it was issued for has changed
     if (!customer || passwordFingerprint(customer.passwordHash) !== link.ph) throw new BadRequestException('This link is invalid or has expired');
     // the link arrived by email, which also proves the address
@@ -102,7 +128,7 @@ export class AccountController {
   @Post('verify')
   async verify(@CurrentStore() store: Store, @Body() body: { token?: string }) {
     const link = readLink(body.token, 'verify');
-    const customer = await this.prisma.customer.findFirst({ where: { id: link.sub, storeId: store.id, passwordHash: { not: null } } });
+    const customer = await this.prisma.customer.findFirst({ where: { id: link.sub, storeId: store.id, passwordSetAt: { not: null } } });
     if (!customer) throw new BadRequestException('This link is invalid or has expired');
     if (!customer.emailVerifiedAt) await this.prisma.customer.update({ where: { id: customer.id }, data: { emailVerifiedAt: new Date() } });
     return { ok: true };
@@ -142,13 +168,13 @@ export class AccountController {
     if (type !== 'Bearer' || !token) throw new UnauthorizedException('Sign in first');
     const { id } = this.tokens.verify(token, 'customer');
     // the token must belong to this store's customer, not a shopper of another store
-    const customer = await this.prisma.customer.findFirst({ where: { id, storeId: store.id, passwordHash: { not: null } } });
+    const customer = await this.prisma.customer.findFirst({ where: { id, storeId: store.id, passwordSetAt: { not: null } } });
     if (!customer) throw new UnauthorizedException('Sign in first');
     return customer;
   }
 
   private sendVerify(store: Store, customer: Customer) {
-    void this.storeUrl(store).then((url) => {
+    void storeUrl(this.prisma, store).then((url) => {
       const link = `${url}/#/account/verify/${signLink(customer.id, 'verify', 7 * 24 * 3600)}`;
       const vi = this.vi(store);
       this.mail(
@@ -170,12 +196,6 @@ export class AccountController {
     return (store.theme as { language?: string } | null)?.language !== 'en';
   }
 
-  // links point at the store's primary domain; STOREFRONT_URL_TEMPLATE adds scheme/port, e.g. http://{host}:5175 in dev
-  private async storeUrl(store: Store) {
-    const domain = await this.prisma.storeDomain.findFirst({ where: { storeId: store.id }, orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }] });
-    const host = domain?.hostname ?? `${store.slug}.${process.env.ROOT_DOMAIN ?? 'localhost'}`;
-    return (process.env.STOREFRONT_URL_TEMPLATE ?? 'https://{host}').replace('{host}', host).replace(/\/$/, '');
-  }
 
   private session(customer: Customer) {
     const user = { id: customer.id, email: customer.email, name: customer.name };

@@ -1,6 +1,6 @@
 import { Body, Controller, Ip, Post } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { assertNotLimited, clearHits, recordHit } from './rate-limit';
+import { assertNotLimited, clearHits, limit, recordHit } from './rate-limit';
 
 const WINDOW = 15 * 60_000;
 
@@ -29,5 +29,19 @@ export class AuthController {
       recordHit(byIp);
       throw e;
     }
+  }
+
+  @Post('forgot')
+  forgot(@Body() body: { email?: string }, @Ip() ip: string) {
+    limit(`merchant-forgot:${String(body.email ?? '').trim().toLowerCase()}`, 3, 60 * 60_000);
+    limit(`merchant-forgot-ip:${ip}`, 10, 60 * 60_000);
+    return this.auth.forgot(body.email);
+  }
+
+  @Post('reset')
+  async reset(@Body() body: { token?: string; password?: string }) {
+    const session = await this.auth.reset(body.token, body.password);
+    clearHits(`merchant-login:${session.user.email}`);
+    return session;
   }
 }

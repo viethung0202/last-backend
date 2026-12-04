@@ -1,6 +1,7 @@
 import { BadRequestException, HttpException } from '@nestjs/common';
 import { passwordFingerprint, readLink, signLink } from './account-links';
 import { assertNotLimited, clearHits, recordHit } from '../auth/rate-limit';
+import { readState, startUrl } from './google';
 
 describe('account links', () => {
   it('round-trips and pins a reset link to the password it was issued for', () => {
@@ -28,5 +29,37 @@ describe('rate limit', () => {
     expect(() => assertNotLimited(key, 5, 60_000)).toThrow(HttpException);
     clearHits(key);
     expect(() => assertNotLimited(key, 5, 60_000)).not.toThrow();
+  });
+});
+
+describe('google sign-in state', () => {
+  beforeAll(() => {
+    process.env.GOOGLE_CLIENT_ID = 'cid';
+    process.env.GOOGLE_CLIENT_SECRET = 'secret';
+  });
+  it('only completes in the browser that started it, for the store it started from', () => {
+    const { url, nonce } = startUrl({ store: 'linh-studio' });
+    const state = new URL(url).searchParams.get('state')!;
+    expect(readState(state, nonce).store).toBe('linh-studio');
+    expect(() => readState(state, 'other-browser-nonce')).toThrow(BadRequestException);
+    expect(() => readState(state, undefined)).toThrow(BadRequestException);
+    const [body, sig] = state.split('.');
+    const swapped = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(body, 'base64url').toString()), store: 'evil' })).toString('base64url');
+    expect(() => readState(`${swapped}.${sig}`, nonce)).toThrow(BadRequestException);
+  });
+
+  it('carries the merchant admin target', () => {
+    const { url, nonce } = startUrl({ admin: true });
+    const st = readState(new URL(url).searchParams.get('state'), nonce);
+    expect(st.admin).toBe(true);
+    expect(st.store).toBeUndefined();
+  });
+});
+
+describe('merchant links', () => {
+  it('are not interchangeable with shopper links', () => {
+    expect(() => readLink(signLink('u1', 'admin-reset', 60, 'h'), 'reset')).toThrow(BadRequestException);
+    expect(() => readLink(signLink('c1', 'google', 60), 'admin-google')).toThrow(BadRequestException);
+    expect(readLink(signLink('u1', 'admin-reset', 60, 'h'), 'admin-reset').ph).toBe(passwordFingerprint('h'));
   });
 });

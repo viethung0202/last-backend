@@ -24,7 +24,7 @@ Local database: `docker compose up -d postgres` in the repo root (port 5433).
 
 | Module | What it does |
 |---|---|
-| `auth` | Merchant register/login, HMAC tokens (`TokenService`; customer tokens use a separate key), guards: `MerchantAuthGuard`, `StoreMemberGuard`, `StoreOwnerGuard` |
+| `auth` | Merchant register/login (rate-limited), forgot/reset password by email link to `ADMIN_URL` (`POST auth/forgot`, `auth/reset`), HMAC tokens (`TokenService`; customer tokens use a separate key), guards: `MerchantAuthGuard`, `StoreMemberGuard`, `StoreOwnerGuard` |
 | `store` | Stores, members (OWNER/STAFF), domains, settings, theme settings (`Store.theme`, validated by `parseTheme`); `TenantGuard` resolves `:storeSlug` and sets `request.store` |
 | `product` | Products with options/variants/images, collections link, **metafield definitions** (`/stores/:slug/metafields`) and typed `Product.metafields` values |
 | `collection`, `catalog` | Collections; shared category list |
@@ -35,7 +35,7 @@ Local database: `docker compose up -d postgres` in the repo root (port 5433).
 | `discount` | Discount codes (percent/fixed, limits, dates) |
 | `page` | Page builder data: draft + immutable published versions, restore; nested blocks checked recursively (`SLOTS`, `NESTED_TYPES`) |
 | `ai` | AI page jobs (in-process worker, quota per store) calling the `ai` service |
-| `customer` (account) | Storefront shopper accounts: register/login (failed logins rate-limited in `auth/rate-limit.ts`), forgot/reset password and email verification via signed links (`account-links.ts`), mail through `mail/mail.ts` (`SMTP_URL`, logs the mail when unset) |
+| `customer` (account) | Storefront shopper accounts: register/login (failed logins rate-limited in `auth/rate-limit.ts`), forgot/reset password and email verification via signed links (`account-links.ts`), mail through `mail/mail.ts` (`SMTP_URL`, logs the mail when unset); "Sign in with Google" for shoppers and merchants (`google.ts`, `google.controller.ts`: `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, one callback `<PUBLIC_API_URL>/auth/google/callback`, merchants return to `ADMIN_URL`) |
 | `upload` | Cloudinary signed upload: `POST /stores/:slug/uploads/sign` (store members) returns the upload URL + signed fields; the browser posts the file straight to Cloudinary into `hula/<slug>`. Needs `CLOUDINARY_URL` |
 | `apps` | Third-party app catalog (`App`, blocks declared as JSON and validated in `app-blocks.ts`), install/uninstall per store (`StoreApp`); `public/demo-apps/` holds the demo Countdown Timer app served at `/demo-apps/` |
 | `platform` | Platform admin: stores, merchants, templates, VNPAY credentials |

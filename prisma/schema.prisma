@@ -35,20 +35,21 @@ model Store {
   b2bMinOrder Decimal     @default(0) @db.Decimal(12, 2)
   createdAt   DateTime    @default(now())
 
-  members              StoreMember[]
-  domains              StoreDomain[]
-  categories           Category[]
-  collections          Collection[]
-  products             Product[]
-  customers            Customer[]
-  orders               Order[]
-  paymentMethods       StorePaymentMethod[]
-  discounts            Discount[]
-  pages                Page[]
-  aiJobs               AiJob[]
-  ghn                  StoreGhn?
-  metafieldDefinitions MetafieldDefinition[]
-  apps                 StoreApp[]
+  members               StoreMember[]
+  domains               StoreDomain[]
+  categories            Category[]
+  collections           Collection[]
+  products              Product[]
+  customers             Customer[]
+  orders                Order[]
+  paymentMethods        StorePaymentMethod[]
+  discounts             Discount[]
+  pages                 Page[]
+  aiJobs                AiJob[]
+  ghn                   StoreGhn?
+  metafieldDefinitions  MetafieldDefinition[]
+  metaobjectDefinitions MetaobjectDefinition[]
+  apps                  StoreApp[]
 }
 
 enum MetafieldType {
@@ -56,6 +57,15 @@ enum MetafieldType {
   NUMBER
   BOOLEAN
   DATE
+  IMAGE // http(s) image URL
+  METAOBJECT // id of an entry of the metaobject type in MetafieldDefinition.refType
+}
+
+// what a metafield definition adds a field to
+enum MetafieldOwner {
+  PRODUCT
+  COLLECTION
+  CUSTOMER
 }
 
 // A custom product field the merchant defines (Settings -> Custom data); values live in Product.metafields
@@ -86,15 +96,42 @@ model StoreApp {
 }
 
 model MetafieldDefinition {
-  id        String        @id @default(cuid())
+  id        String         @id @default(cuid())
   storeId   String
-  store     Store         @relation(fields: [storeId], references: [id])
+  store     Store          @relation(fields: [storeId], references: [id])
   key       String
   name      String
   type      MetafieldType
-  createdAt DateTime      @default(now())
+  owner     MetafieldOwner @default(PRODUCT)
+  refType   String? // METAOBJECT fields: the MetaobjectDefinition.type its values point to
+  createdAt DateTime       @default(now())
 
-  @@unique([storeId, key])
+  @@unique([storeId, owner, key])
+}
+
+// A custom content type (Shopify "metaobject definition"), e.g. "Team member" with fields
+// [{ key, name, type }] (type = MetafieldType). Its entries are shown by the Metaobjects page-builder block.
+model MetaobjectDefinition {
+  id        String       @id @default(cuid())
+  storeId   String
+  store     Store        @relation(fields: [storeId], references: [id])
+  type      String // handle, unique per store; page JSON refers to it
+  name      String
+  fields    Json
+  entries   Metaobject[]
+  createdAt DateTime     @default(now())
+
+  @@unique([storeId, type])
+}
+
+model Metaobject {
+  id           String               @id @default(cuid())
+  definitionId String
+  definition   MetaobjectDefinition @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+  values       Json                 @default("{}") // { fieldKey: value }
+  createdAt    DateTime             @default(now())
+
+  @@index([definitionId])
 }
 
 // The store's own GHN (Giao Hang Nhanh) account. Its own table so the token never rides along
@@ -157,12 +194,14 @@ model Category {
 }
 
 model Collection {
-  id        String   @id @default(cuid())
-  storeId   String
-  store     Store    @relation(fields: [storeId], references: [id])
-  name      String
-  slug      String
-  createdAt DateTime @default(now())
+  id         String   @id @default(cuid())
+  storeId    String
+  store      Store    @relation(fields: [storeId], references: [id])
+  name       String
+  slug       String
+  createdAt  DateTime @default(now())
+  // values for the store's COLLECTION metafield definitions, { key: value }
+  metafields Json     @default("{}")
 
   products ProductCollection[]
 
@@ -266,23 +305,25 @@ model ProductVariant {
 }
 
 model Customer {
-  id            String    @id @default(cuid())
-  storeId       String
-  store         Store     @relation(fields: [storeId], references: [id])
-  email         String
+  id              String    @id @default(cuid())
+  storeId         String
+  store           Store     @relation(fields: [storeId], references: [id])
+  email           String
   // null = created by guest checkout, no storefront login yet
-  passwordHash  String?
+  passwordHash    String?
   // when the storefront account was created: the account only shows orders from then on,
   // so registering with an email used for guest checkout never reveals those older orders
-  passwordSetAt DateTime?
+  passwordSetAt   DateTime?
   // set by the link in the verification or password reset email; unlocks orders placed as a guest
   emailVerifiedAt DateTime?
-  name          String
+  name            String
   // B2B: a percent off every price at checkout; null = retail customer
-  b2bDiscount   Decimal?  @db.Decimal(5, 2)
-  companyName   String?
-  taxCode       String?
-  createdAt     DateTime  @default(now())
+  b2bDiscount     Decimal?  @db.Decimal(5, 2)
+  companyName     String?
+  taxCode         String?
+  // values for the store's CUSTOMER metafield definitions, { key: value }; admin only
+  metafields      Json      @default("{}")
+  createdAt       DateTime  @default(now())
 
   orders Order[]
 

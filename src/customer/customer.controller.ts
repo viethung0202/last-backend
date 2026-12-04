@@ -5,6 +5,7 @@ import { StoreMemberGuard } from '../auth/store-member.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { CurrentStore } from '../store/current-store.decorator';
 import { TenantGuard } from '../store/tenant.guard';
+import { parseMetafields } from '../product/custom-fields';
 
 const publicFields = {
   id: true,
@@ -15,9 +16,10 @@ const publicFields = {
   taxCode: true,
   b2bDiscount: true,
   passwordSetAt: true,
+  metafields: true,
 } as const;
 
-type B2bInput = { companyName?: string | null; taxCode?: string | null; b2bDiscount?: number | string | null };
+type B2bInput = { companyName?: string | null; taxCode?: string | null; b2bDiscount?: number | string | null; metafields?: unknown };
 
 // Customers are created by checkout (one per store + email), see OrderService.
 @Controller('stores/:storeSlug/customers')
@@ -67,7 +69,8 @@ export class CustomerController {
   // B2B: a wholesale customer gets b2bDiscount % off every product at checkout (needs a storefront account)
   @Patch(':customerId')
   async update(@CurrentStore() store: { id: string }, @Param('customerId') customerId: string, @Body() body: B2bInput) {
-    const data: { companyName?: string | null; taxCode?: string | null; b2bDiscount?: number | null } = {};
+    const data: { companyName?: string | null; taxCode?: string | null; b2bDiscount?: number | null; metafields?: Record<string, string | number | boolean> } = {};
+    if (body.metafields !== undefined) data.metafields = await parseMetafields(this.prisma, store.id, 'CUSTOMER', body.metafields);
     if (body.companyName !== undefined) data.companyName = body.companyName?.trim().slice(0, 200) || null;
     if (body.taxCode !== undefined) data.taxCode = body.taxCode?.trim().slice(0, 50) || null;
     if (body.b2bDiscount !== undefined) {

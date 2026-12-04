@@ -14,6 +14,11 @@ export const SECTION_TYPES = [
   'Spacer',
   'Columns',
   'Card',
+  'ProductMetafields',
+  'CollectionMetafields',
+  'ProductMain',
+  'CollectionMain',
+  'Metaobjects',
 ] as const;
 // Nested blocks: which props of a section hold child sections, and which types may go there
 // (sections.tsx NESTED_TYPES; no Columns in Columns, so nesting stops at one level).

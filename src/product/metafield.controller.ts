@@ -1,12 +1,20 @@
-import { BadRequestException, Body, ConflictException, Controller, Delete, Get, NotFoundException, Param, Post, UseGuards } from '@nestjs/common';
-import { MetafieldType, Prisma } from '@prisma/client';
+import { BadRequestException, Body, ConflictException, Controller, Delete, Get, NotFoundException, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { MetafieldOwner, Prisma } from '@prisma/client';
 import { MerchantAuthGuard } from '../auth/merchant-auth.guard';
 import { StoreOwnerGuard } from '../auth/store-owner.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { CurrentStore } from '../store/current-store.decorator';
 import { TenantGuard } from '../store/tenant.guard';
+import { parseType, toKey } from './custom-fields';
 
-// Custom product fields (Shopify "metafield definitions"). Values live in Product.metafields as { key: value }.
+// Custom fields (Shopify "metafield definitions") for products, collections or customers.
+// Values live in Product/Collection/Customer.metafields as { key: value }.
+const parseOwner = (raw?: string) => {
+  const owner = (raw ?? 'PRODUCT').toUpperCase() as MetafieldOwner;
+  if (!Object.values(MetafieldOwner).includes(owner)) throw new BadRequestException('owner must be PRODUCT, COLLECTION or CUSTOMER');
+  return owner;
+};
+
 @Controller('stores/:storeSlug/metafields')
 @UseGuards(TenantGuard)
 export class MetafieldController {
@@ -14,28 +22,29 @@ export class MetafieldController {
 
   // public: the storefront needs the names to label values
   @Get()
-  findAll(@CurrentStore() store: { id: string }) {
-    return this.prisma.metafieldDefinition.findMany({ where: { storeId: store.id }, orderBy: { createdAt: 'asc' } });
+  // ponytail: CUSTOMER definitions (names only, never values) are public too
+  findAll(@CurrentStore() store: { id: string }, @Query('owner') owner?: string) {
+    return this.prisma.metafieldDefinition.findMany({ where: { storeId: store.id, owner: parseOwner(owner) }, orderBy: { createdAt: 'asc' } });
   }
 
   @Post()
   @UseGuards(MerchantAuthGuard, StoreOwnerGuard)
-  async create(@CurrentStore() store: { id: string }, @Body() body: { name?: string; key?: string; type?: string }) {
+  async create(@CurrentStore() store: { id: string }, @Body() body: { name?: string; key?: string; type?: string; owner?: string; refType?: string }) {
     const name = body.name?.trim();
     if (!name) throw new BadRequestException('name is required');
-    const key = (body.key?.trim() || name)
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .replace(/đ/gi, 'd')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '_')
-      .replace(/^_+|_+$/g, '')
-      .slice(0, 40);
+    const key = toKey(body.key?.trim() || name);
     if (!key) throw new BadRequestException('key must contain letters or digits');
-    const type = (body.type ?? 'TEXT').toUpperCase() as MetafieldType;
-    if (!Object.values(MetafieldType).includes(type)) throw new BadRequestException('type must be TEXT, NUMBER, BOOLEAN or DATE');
+    const type = parseType(body.type);
+    const owner = parseOwner(body.owner);
+    let refType: string | null = null;
+    if (type === 'METAOBJECT') {
+      refType = body.refType?.trim() ?? '';
+      if (!(await this.prisma.metaobjectDefinition.count({ where: { storeId: store.id, type: refType } }))) {
+        throw new BadRequestException('Choose which metaobject this field points to');
+      }
+    }
     try {
-      return await this.prisma.metafieldDefinition.create({ data: { storeId: store.id, key, name, type } });
+      return await this.prisma.metafieldDefinition.create({ data: { storeId: store.id, key, name, type, owner, refType } });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         throw new ConflictException(`A field with key "${key}" already exists`);

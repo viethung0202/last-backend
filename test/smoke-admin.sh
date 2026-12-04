@@ -41,6 +41,9 @@ OWNER_ID=$(body >/dev/null; req "$S/members" "${own[@]}" >/dev/null; body | jq -
 # domains
 [ "$(req "$S/domains" "${own[@]}" "${json[@]}" -d '{"hostname":"other.localhost"}')" = 400 ] || fail "claimed platform subdomain"
 [ "$(req "$S/domains" "${own[@]}" "${json[@]}" -d '{"hostname":"not a host"}')" = 400 ] || fail "bad hostname"
+# a pasted URL keeps only the host
+[ "$(req "$S/domains" "${own[@]}" "${json[@]}" -d "{\"hostname\":\"https://Url$RUN.example.com:8080/path?q=1\"}")" = 201 ] && [ "$(body | jq -r .hostname)" = "url$RUN.example.com" ] || fail "pasted URL $(body)"
+req -X DELETE "$S/domains/$(body | jq -r .id)" "${own[@]}" >/dev/null
 [ "$(req "$S/domains" "${own[@]}" "${json[@]}" -d "{\"hostname\":\"Shop$RUN.Example.com.\"}")" = 201 ] || fail "add domain $(body)"
 did=$(body | jq -r .id); [ "$(body | jq -r .hostname)" = "shop$RUN.example.com" ] || fail "hostname normalized"
 TXT_NAME=$(body | jq -r .verifyRecord.name); TXT_VALUE=$(body | jq -r .verifyRecord.value)
@@ -51,7 +54,7 @@ TXT_NAME=$(body | jq -r .verifyRecord.name); TXT_VALUE=$(body | jq -r .verifyRec
 [ "$(req "$API/stores/by-host/shop$RUN.example.com")" = 404 ] || fail "unverified domain resolves"
 [ "$(req -X POST "$S/domains/$did/primary" "${own[@]}")" = 400 ] || fail "unverified domain made primary"
 [ "$(req -X POST "$S/domains/$did/verify" "${stf[@]}")" = 403 ] || fail "staff verifies domain"
-[ "$(req -X POST "$S/domains/$did/verify" "${own[@]}")" = 400 ] && body | grep -q "$TXT_NAME" || fail "verify without record $(body)"
+[ "$(req -X POST "$S/domains/$did/verify" "${own[@]}")" = 400 ] && body | grep -q "TXT record not found" || fail "verify without record $(body)"
 # another store's unverified claim doesn't block the owner; a wrong token doesn't verify
 OTHER=$(curl -sf "$API/stores" "${stf[@]}" "${json[@]}" -d "{\"name\":\"Other\",\"slug\":\"oth$RUN\"}" | jq -r .slug)
 [ "$(req "$API/stores/$OTHER/domains" "${stf[@]}" "${json[@]}" -d "{\"hostname\":\"shop$RUN.example.com\"}")" = 201 ] || fail "takeover of unverified claim $(body)"
@@ -95,5 +98,34 @@ cus=$(body | jq -r '.[0].id')
 # owner removes staff -> staff loses access
 [ "$(req -X DELETE "$S/members/$STAFF_ID" "${own[@]}")" = 200 ] || fail "remove staff"
 [ "$(req "$S/dashboard" "${stf[@]}")" = 403 ] || fail "removed staff still has access"
+
+# custom data: product metafields (IMAGE type) + metaobjects, and the page-builder blocks that show them
+[ "$(req "$S/metafields" "${own[@]}" "${json[@]}" -d '{"name":"Ảnh chi tiết","type":"image"}')" = 201 ] && [ "$(body | jq -r .key)" = anh_chi_tiet ] || fail "image metafield $(body)"
+[ "$(req "$S/metaobjects" "${stf[@]}" "${json[@]}" -d '{"name":"Team","fields":[{"name":"Name"}]}')" = 403 ] || fail "staff defines metaobject"
+[ "$(req "$S/metaobjects" "${own[@]}" "${json[@]}" -d '{"name":"Team","fields":[]}')" = 400 ] || fail "metaobject without fields"
+[ "$(req "$S/metaobjects" "${own[@]}" "${json[@]}" -d '{"name":"Thành viên","fields":[{"name":"Tên"},{"name":"Ảnh","type":"IMAGE"},{"name":"Tuổi","type":"NUMBER"}]}')" = 201 ] && [ "$(body | jq -r .type)" = thanh_vien ] || fail "create metaobject $(body)"
+mid=$(body | jq -r .id)
+[ "$(req "$S/metaobjects" "${own[@]}" "${json[@]}" -d '{"name":"Thành viên","fields":[{"name":"x"}]}')" = 409 ] || fail "duplicate metaobject"
+[ "$(req "$S/metaobjects/$mid/entries" "${own[@]}" "${json[@]}" -d '{"values":{"ten":"An","anh":"javascript:alert(1)"}}')" = 400 ] || fail "non-http image accepted $(body)"
+[ "$(req "$S/metaobjects/$mid/entries" "${own[@]}" "${json[@]}" -d '{"values":{"nope":"x"}}')" = 400 ] || fail "unknown field accepted"
+[ "$(req "$S/metaobjects/$mid/entries" "${own[@]}" "${json[@]}" -d '{"values":{"ten":"An","anh":"https://x.test/a.jpg","tuoi":"30"}}')" = 201 ] && [ "$(body | jq -r .values.tuoi)" = 30 ] || fail "add entry $(body)"
+eid=$(body | jq -r .id)
+[ "$(req -X PUT "$S/metaobjects/$mid/entries/$eid" "${own[@]}" "${json[@]}" -d '{"values":{"ten":"Bình"}}')" = 200 ] || fail "edit entry $(body)"
+[ "$(req "$S/metaobjects")" = 200 ] && [ "$(body | jq -r '.[0].entries[0].values.ten')" = Bình ] || fail "public metaobjects $(body)"
+[ "$(req "$S/pages" "${own[@]}" "${json[@]}" -d '{"title":"Team","data":{"content":[{"type":"Metaobjects","props":{"definition":"thanh_vien"}},{"type":"ProductMetafields","props":{"product":"x"}},{"type":"ProductMain","props":{}}]}}')" = 201 ] || fail "custom data blocks $(body)"
+# collection + customer metafields, METAOBJECT reference fields
+[ "$(req "$S/metafields" "${own[@]}" "${json[@]}" -d '{"name":"Phụ trách","type":"METAOBJECT","owner":"COLLECTION"}')" = 400 ] || fail "reference without target"
+[ "$(req "$S/metafields" "${own[@]}" "${json[@]}" -d '{"name":"Phụ trách","type":"METAOBJECT","owner":"COLLECTION","refType":"thanh_vien"}')" = 201 ] && [ "$(body | jq -r .refType)" = thanh_vien ] || fail "reference field $(body)"
+[ "$(req "$S/metafields" "${own[@]}" "${json[@]}" -d '{"name":"Ghi chú","owner":"CUSTOMER"}')" = 201 ] || fail "customer field $(body)"
+[ "$(req "$S/metafields" "${own[@]}" "${json[@]}" -d '{"name":"Ghi chú","owner":"CUSTOMER"}')" = 409 ] || fail "duplicate customer field"
+[ "$(req "$S/metafields?owner=COLLECTION")" = 200 ] && [ "$(body | jq -r '.[0].key')" = phu_trach ] && [ "$(req "$S/metafields" >/dev/null; body | jq -r 'map(.owner) | unique | join(",")')" = PRODUCT ] || fail "metafields by owner $(body)"
+[ "$(req "$S/collections" "${own[@]}" "${json[@]}" -d '{"name":"Team picks"}')" = 201 ] && col=$(body | jq -r .id) || fail "collection for fields"
+[ "$(req -X PATCH "$S/collections/$col" "${own[@]}" "${json[@]}" -d '{"metafields":{"phu_trach":"nope"}}')" = 400 ] || fail "dangling reference accepted"
+[ "$(req -X PATCH "$S/collections/$col" "${own[@]}" "${json[@]}" -d '{"metafields":{"ghi_chu":"x"}}')" = 400 ] || fail "customer field on collection"
+[ "$(req -X PATCH "$S/collections/$col" "${own[@]}" "${json[@]}" -d "{\"metafields\":{\"phu_trach\":\"$eid\"}}")" = 200 ] || fail "collection reference $(body)"
+[ "$(req "$S/collections" >/dev/null; body | jq -r ".[] | select(.id==\"$col\") | .metafields.phu_trach")" = "$eid" ] || fail "public collection metafields"
+[ "$(req -X PATCH "$S/customers/$cus" "${own[@]}" "${json[@]}" -d '{"metafields":{"ghi_chu":"Khách quen"}}')" = 200 ] && [ "$(body | jq -r .metafields.ghi_chu)" = "Khách quen" ] || fail "customer metafield $(body)"
+[ "$(req "$S/pages" "${own[@]}" "${json[@]}" -d '{"title":"Col","data":{"content":[{"type":"CollectionMetafields","props":{"collection":"team-picks"}},{"type":"CollectionMain","props":{}}]}}')" = 201 ] || fail "collection metafields block $(body)"
+[ "$(req -X DELETE "$S/metaobjects/$mid" "${own[@]}")" = 200 ] && [ "$(req "$S/metaobjects" >/dev/null; body | jq length)" = 0 ] || fail "delete metaobject (entries cascade)"
 
 echo "admin smoke OK"

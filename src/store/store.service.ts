@@ -115,14 +115,15 @@ export class StoreService {
   // Custom domains only: subdomains of ROOT_DOMAIN belong to store slugs. A new domain does nothing until
   // verifyDomain finds its TXT record, so typing someone else's hostname gains nothing.
   async addDomain(storeId: string, rawHostname: string | undefined) {
-    const hostname = rawHostname?.trim().toLowerCase().replace(/\.$/, '') ?? '';
+    // people paste URLs: keep only the host (no scheme, path, port or trailing dot)
+    const hostname = (rawHostname ?? '').trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\//, '').replace(/[/?#].*$/, '').replace(/:\d+$/, '').replace(/\.$/, '');
     const label = '[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?';
     if (hostname.length > 253 || !new RegExp(`^(${label}\\.)+[a-z]{2,63}$`).test(hostname)) {
       throw new BadRequestException('hostname must look like shop.example.com');
     }
     const root = process.env.ROOT_DOMAIN ?? 'localhost';
     if (hostname === root || hostname.endsWith(`.${root}`)) {
-      throw new BadRequestException(`subdomains of ${root} are assigned from the store slug`);
+      throw new BadRequestException('This is a platform subdomain: each store gets one from its slug');
     }
     const taken = await this.prisma.storeDomain.findUnique({ where: { hostname } });
     if (taken && (taken.verifiedAt || taken.storeId === storeId)) {
@@ -143,7 +144,7 @@ export class StoreService {
       if (process.env.DNS_SERVER) resolver.setServers([process.env.DNS_SERVER]); // tests: test/mock-dns.js
       const found = await resolver.resolveTxt(name).then((records) => records.map((chunks) => chunks.join('')), () => [] as string[]);
       if (!found.includes(value)) {
-        throw new BadRequestException(`TXT record ${name} = ${value} not found yet. DNS changes can take up to an hour.`);
+        throw new BadRequestException('TXT record not found yet. DNS changes can take up to an hour.');
       }
       await this.prisma.storeDomain.update({ where: { id: domainId }, data: { verifiedAt: new Date() } });
     }

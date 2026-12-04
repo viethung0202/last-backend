@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Prisma, ProductStatus } from '@prisma/client';
 import { findProductCategory } from '../catalog/product-categories';
 import { PrismaService } from '../prisma/prisma.service';
+import { parseMetafields } from './custom-fields';
 
 export type VariantInput = {
   id?: string;
@@ -294,36 +295,9 @@ export class ProductService {
     });
   }
 
-  // keeps only defined keys, coerced to their type; empty values are dropped
   private async parseMetafields(storeId: string, raw: ProductInput['metafields']) {
     if (raw === undefined || raw === null) return {};
-    if (typeof raw !== 'object' || Array.isArray(raw)) throw new BadRequestException('metafields must be an object');
-    const defs = await this.prisma.metafieldDefinition.findMany({ where: { storeId } });
-    const known = new Map(defs.map((d) => [d.key, d]));
-    const out: Record<string, string | number | boolean> = {};
-    for (const [key, value] of Object.entries(raw)) {
-      const def = known.get(key);
-      if (!def) throw new BadRequestException(`Unknown metafield "${key}"`);
-      if (value === null || value === undefined || value === '') continue;
-      if (def.type === 'NUMBER') {
-        const n = Number(value);
-        if (!Number.isFinite(n)) throw new BadRequestException(`${def.name} must be a number`);
-        out[key] = n;
-      } else if (def.type === 'BOOLEAN') {
-        if (typeof value !== 'boolean') throw new BadRequestException(`${def.name} must be true or false`);
-        out[key] = value;
-      } else if (def.type === 'DATE') {
-        if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) {
-          throw new BadRequestException(`${def.name} must be a date (YYYY-MM-DD)`);
-        }
-        out[key] = value;
-      } else {
-        if (typeof value !== 'string') throw new BadRequestException(`${def.name} must be text`);
-        const text = value.trim().slice(0, 2000);
-        if (text) out[key] = text;
-      }
-    }
-    return out;
+    return parseMetafields(this.prisma, storeId, 'PRODUCT', raw);
   }
 
   private parseTags(raw: string[] | undefined) {

@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { parseMetafields } from '../product/custom-fields';
 
 @Injectable()
 export class CollectionService {
@@ -13,13 +14,15 @@ export class CollectionService {
     });
   }
 
-  async update(storeId: string, collectionId: string, data: { name?: string; slug?: string }) {
+  async update(storeId: string, collectionId: string, data: { name?: string; slug?: string; metafields?: unknown }) {
     await this.requireCollection(storeId, collectionId);
+    const metafields = data.metafields !== undefined ? await parseMetafields(this.prisma, storeId, 'COLLECTION', data.metafields) : undefined;
     return this.prisma.collection.update({
       where: { id: collectionId },
       data: {
         ...(data.name !== undefined ? { name: this.requiredText(data.name, 'name') } : {}),
         ...(data.slug !== undefined ? { slug: this.slugify(data.slug) } : {}),
+        ...(metafields ? { metafields } : {}),
       },
     });
   }

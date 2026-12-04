@@ -250,6 +250,7 @@ type Theme = {
   menu?: string[];
   palette?: string;
   accent?: string;
+  language?: 'vi' | 'en';
   footer?: Partial<Record<(typeof FOOTER_KEYS)[number], string>>;
 };
 
@@ -276,8 +277,10 @@ export function parseTheme(raw: unknown): Theme {
     announcement: text('announcement', input.announcement, 200),
     palette: text('palette', input.palette, 20),
     accent: text('accent', input.accent, 7)?.toLowerCase(),
+    language: text('language', input.language, 2) as Theme['language'],
   };
   if (theme.palette && !PALETTES.includes(theme.palette)) throw new BadRequestException('theme.palette is not a known palette');
+  if (theme.language && !['vi', 'en'].includes(theme.language)) throw new BadRequestException('theme.language must be vi or en');
   if (theme.accent && !/^#[0-9a-f]{6}$/.test(theme.accent)) throw new BadRequestException('theme.accent must be a colour like #1a2b3c');
   if (input.menu !== undefined && input.menu !== null) {
     if (!Array.isArray(input.menu) || input.menu.length > 20 || input.menu.some((m) => typeof m !== 'string' || m.length > 100)) {

@@ -11,8 +11,16 @@ upstream api {
 
 log_format lb '$upstream_addr $status $request_time';
 
+# Routing by hostname (ROOT_DOMAIN from docker-compose; wildcard DNS *.ROOT_DOMAIN -> this server):
+#   api.ROOT_DOMAIN    -> API instances. Also "localhost" and "nginx", the names the load test (test/load) uses.
+#   admin.ROOT_DOMAIN  -> merchant admin (static build of the admin repo)
+#   anything else      -> storefront: <slug>.ROOT_DOMAIN and verified custom domains. The storefront asks the API
+#                         GET /stores/by-host/<hostname>; an unknown or unverified host shows "store not found".
+# ponytail: plain HTTP. HTTPS needs a wildcard certificate for *.ROOT_DOMAIN (DNS challenge) plus per-domain
+# certificates for custom domains (e.g. Caddy on-demand TLS, asking /stores/by-host/<host> before issuing).
 server {
     listen 80;
+    server_name api.${ROOT_DOMAIN} localhost nginx;
     client_max_body_size 5m;
     access_log /var/log/nginx/access.log lb;
 
@@ -29,4 +37,19 @@ server {
         proxy_read_timeout 30s;
         add_header X-Upstream $upstream_addr always;
     }
+}
+
+server {
+    listen 80;
+    server_name admin.${ROOT_DOMAIN};
+    root /srv/admin;
+    location / { try_files $uri /index.html; }           # hash routes: every path is the app
+    location /assets/ { expires 1y; access_log off; }      # file names carry a content hash
+}
+
+server {
+    listen 80 default_server;
+    root /srv/storefront;
+    location / { try_files $uri /index.html; }
+    location /assets/ { expires 1y; access_log off; }
 }

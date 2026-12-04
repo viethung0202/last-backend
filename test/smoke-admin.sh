@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # HTTP smoke test for merchant admin APIs (my stores, settings, domains, staff,
 # customers, dashboard, collections). Needs a running API and jq.
+# Domain verification: starts test/mock-dns.js on 4995, so the API must run with DNS_SERVER=127.0.0.1:4995.
 # Usage: API=http://localhost:3000 bash test/smoke-admin.sh
 set -euo pipefail
 API=${API:-http://localhost:3000}
@@ -9,6 +10,9 @@ fail() { echo "FAIL: $*"; exit 1; }
 req() { curl -s -o /tmp/smoke-admin.$RUN -w '%{http_code}' "$@"; }
 body() { cat /tmp/smoke-admin.$RUN; }
 json=(-H 'content-type: application/json')
+DNS=/tmp/mock-dns.$RUN.json; echo '{}' > $DNS
+node test/mock-dns.js 4995 $DNS & MOCK=$!
+trap 'kill $MOCK 2>/dev/null; rm -f $DNS /tmp/smoke-admin.$RUN' EXIT
 
 reg() { curl -sf "$API/auth/register" "${json[@]}" \
   -d "{\"email\":\"$1-$RUN@x.com\",\"password\":\"password123\",\"name\":\"$1\"}" | jq -r "$2"; }
@@ -39,8 +43,24 @@ OWNER_ID=$(body >/dev/null; req "$S/members" "${own[@]}" >/dev/null; body | jq -
 [ "$(req "$S/domains" "${own[@]}" "${json[@]}" -d '{"hostname":"not a host"}')" = 400 ] || fail "bad hostname"
 [ "$(req "$S/domains" "${own[@]}" "${json[@]}" -d "{\"hostname\":\"Shop$RUN.Example.com.\"}")" = 201 ] || fail "add domain $(body)"
 did=$(body | jq -r .id); [ "$(body | jq -r .hostname)" = "shop$RUN.example.com" ] || fail "hostname normalized"
+TXT_NAME=$(body | jq -r .verifyRecord.name); TXT_VALUE=$(body | jq -r .verifyRecord.value)
+[ "$TXT_NAME" = "_hula-verify.shop$RUN.example.com" ] && [[ "$TXT_VALUE" == hula-verify=* ]] || fail "verify record $(body)"
 [ "$(req "$S/domains" "${own[@]}" "${json[@]}" -d "{\"hostname\":\"shop$RUN.example.com\"}")" = 409 ] || fail "duplicate domain"
 [ "$(req "$S/domains" "${stf[@]}" "${json[@]}" -d '{"hostname":"x.example.org"}')" = 403 ] || fail "staff adds domain"
+# unverified: does not resolve, can't be primary, verify fails until the TXT record exists
+[ "$(req "$API/stores/by-host/shop$RUN.example.com")" = 404 ] || fail "unverified domain resolves"
+[ "$(req -X POST "$S/domains/$did/primary" "${own[@]}")" = 400 ] || fail "unverified domain made primary"
+[ "$(req -X POST "$S/domains/$did/verify" "${stf[@]}")" = 403 ] || fail "staff verifies domain"
+[ "$(req -X POST "$S/domains/$did/verify" "${own[@]}")" = 400 ] && body | grep -q "$TXT_NAME" || fail "verify without record $(body)"
+# another store's unverified claim doesn't block the owner; a wrong token doesn't verify
+OTHER=$(curl -sf "$API/stores" "${stf[@]}" "${json[@]}" -d "{\"name\":\"Other\",\"slug\":\"oth$RUN\"}" | jq -r .slug)
+[ "$(req "$API/stores/$OTHER/domains" "${stf[@]}" "${json[@]}" -d "{\"hostname\":\"shop$RUN.example.com\"}")" = 201 ] || fail "takeover of unverified claim $(body)"
+oid=$(body | jq -r .id); jq -n --arg n "$TXT_NAME" --arg v "$TXT_VALUE" '{($n): $v}' > $DNS
+[ "$(req -X POST "$API/stores/$OTHER/domains/$oid/verify" "${stf[@]}")" = 400 ] || fail "verified with another store's token"
+[ "$(req "$S/domains" "${own[@]}" "${json[@]}" -d "{\"hostname\":\"shop$RUN.example.com\"}")" = 201 ] || fail "owner re-adds $(body)"
+did=$(body | jq -r .id)
+[ "$(req -X POST "$S/domains/$did/verify" "${own[@]}")" = 201 ] && [ "$(body | jq -r ".[] | select(.id==\"$did\") | .verifiedAt != null")" = true ] || fail "verify $(body)"
+[ "$(req "$API/stores/$OTHER/domains" "${stf[@]}" "${json[@]}" -d "{\"hostname\":\"shop$RUN.example.com\"}")" = 409 ] || fail "verified domain taken over"
 [ "$(req -X POST "$S/domains/$did/primary" "${own[@]}")" = 201 ] && [ "$(body | jq -r '.[0].id')" = "$did" ] || fail "set primary"
 [ "$(req "$API/stores/by-host/shop$RUN.example.com")" = 200 ] || fail "custom domain resolves"
 old=$(req "$S/domains" "${stf[@]}" >/dev/null; body | jq -r ".[] | select(.id!=\"$did\") | .id")

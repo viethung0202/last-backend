@@ -129,14 +129,16 @@ model StoreMember {
   @@index([storeId])
 }
 
-// Hostnames that resolve to a store: <slug>.<ROOT_DOMAIN> by default, custom domains later.
+// Hostnames that resolve to a store: <slug>.<ROOT_DOMAIN> (verified on creation) and custom domains, which only
+// resolve once the owner proves control with a DNS TXT record (verifiedAt).
 model StoreDomain {
-  id        String   @id @default(cuid())
-  storeId   String
-  store     Store    @relation(fields: [storeId], references: [id])
-  hostname  String   @unique
-  isPrimary Boolean  @default(false)
-  createdAt DateTime @default(now())
+  id         String    @id @default(cuid())
+  storeId    String
+  store      Store     @relation(fields: [storeId], references: [id])
+  hostname   String    @unique
+  isPrimary  Boolean   @default(false)
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
 
   @@index([storeId])
 }

@@ -39,7 +39,7 @@ export function readLink(token: unknown, purpose: Purpose): Link {
 
 // links point at the store's primary domain; STOREFRONT_URL_TEMPLATE adds scheme/port, e.g. http://{host}:5175 in dev
 export async function storeUrl(prisma: PrismaService, store: { id: string; slug: string }) {
-  const domain = await prisma.storeDomain.findFirst({ where: { storeId: store.id }, orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }] });
+  const domain = await prisma.storeDomain.findFirst({ where: { storeId: store.id, verifiedAt: { not: null } }, orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }] });
   const host = domain?.hostname ?? `${store.slug}.${process.env.ROOT_DOMAIN ?? 'localhost'}`;
   return (process.env.STOREFRONT_URL_TEMPLATE ?? 'https://{host}').replace('{host}', host).replace(/\/$/, '');
 }

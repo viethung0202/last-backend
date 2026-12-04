@@ -87,6 +87,12 @@ export class StoreSettingsController {
     return this.storeService.setPrimaryDomain(store.id, domainId);
   }
 
+  @Post('domains/:domainId/verify')
+  @UseGuards(StoreOwnerGuard)
+  verifyDomain(@CurrentStore() store: StoreRef, @Param('domainId') domainId: string) {
+    return this.storeService.verifyDomain(store.id, domainId);
+  }
+
   @Delete('domains/:domainId')
   @UseGuards(StoreOwnerGuard)
   removeDomain(@CurrentStore() store: StoreRef, @Param('domainId') domainId: string) {

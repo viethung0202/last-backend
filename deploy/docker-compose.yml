@@ -1,6 +1,9 @@
 # Phase 7: NGINX load balancer in front of N stateless API instances, one PostgreSQL.
 #   docker compose -f deploy/docker-compose.yml up -d --build --scale api=3
 #   LB_METHOD="least_conn;" docker compose -f deploy/docker-compose.yml up -d nginx   # switch algorithm (empty = round robin)
+# NGINX also serves the admin and storefront builds by hostname (see nginx.conf.template and README "Domains"):
+#   build them first with VITE_API_URL=http://api.localhost:8080, then open http://admin.localhost:8080 and
+#   http://<slug>.localhost:8080. Set ROOT_DOMAIN / HTTP_PORT (and the URLs below) for a real domain.
 name: hula-lb
 services:
   postgres:
@@ -18,8 +21,12 @@ services:
       DATABASE_URL: postgresql://hula:hula@postgres:5432/hula?connection_limit=10
       DIRECT_URL: postgresql://hula:hula@postgres:5432/hula
       JWT_SECRET: load-test-only
-      ROOT_DOMAIN: localhost
+      ROOT_DOMAIN: ${ROOT_DOMAIN:-localhost}
       TRUST_PROXY: 1 # NGINX in front: per-IP limits use X-Forwarded-For
+      # links in emails / Google sign-in / payment returns
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://api.localhost:8080}
+      ADMIN_URL: ${ADMIN_URL:-http://admin.localhost:8080}
+      STOREFRONT_URL_TEMPLATE: ${STOREFRONT_URL_TEMPLATE:-http://{host}:8080}
     depends_on: { postgres: { condition: service_healthy } }
 
   api:
@@ -35,9 +42,12 @@ services:
   nginx:
     image: nginx:alpine
     cpuset: "10"
-    environment: { LB_METHOD: "${LB_METHOD:-}" }
-    volumes: [./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro]
-    ports: ["8080:80"]
+    environment: { LB_METHOD: "${LB_METHOD:-}", ROOT_DOMAIN: "${ROOT_DOMAIN:-localhost}" }
+    volumes:
+      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ../../admin/dist:/srv/admin:ro # admin repo next to backend (see the doc/README layout)
+      - ../../storefront/dist:/srv/storefront:ro
+    ports: ["${HTTP_PORT:-8080}:80"]
     depends_on: { api: { condition: service_healthy } }
 
 volumes:

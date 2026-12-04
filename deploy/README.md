@@ -64,3 +64,28 @@ The browser and editor were still running during the tests, so expect a few % no
   instances with a floating IP (keepalived) and a managed or replicated PostgreSQL (Supabase in production).
 - The k6 model is closed (a fixed set of users), so when the server slows down, the offered load drops too. That is
   why p50 falls as instances are added while throughput rises.
+
+## Domains (routing by hostname)
+The same NGINX also serves the apps, chosen by the `Host` header (`nginx.conf.template`):
+
+| Host | Served |
+|---|---|
+| `api.<ROOT_DOMAIN>`, `localhost`, `nginx` | the API instances (the last two keep the load test working) |
+| `admin.<ROOT_DOMAIN>` | admin build (`../../admin/dist`) |
+| anything else | storefront build (`../../storefront/dist`); the app looks itself up with `GET /stores/by-host/<host>` |
+
+```
+(cd ../admin && VITE_API_URL=http://api.localhost:8080 npx vite build)
+(cd ../storefront && VITE_API_URL=http://api.localhost:8080 npx vite build)
+docker compose -f deploy/docker-compose.yml up -d --build --wait     # http://admin.localhost:8080, http://<slug>.localhost:8080
+```
+Browsers resolve `*.localhost` to 127.0.0.1. For a real domain: a wildcard DNS record `*.<ROOT_DOMAIN>` to the server,
+`ROOT_DOMAIN`, `PUBLIC_API_URL`, `ADMIN_URL`, `STOREFRONT_URL_TEMPLATE` (and `HTTP_PORT`) in the environment, and
+the two builds with `VITE_API_URL=https://api.<ROOT_DOMAIN>`.
+
+Custom domains: the owner adds the hostname in Settings, creates the TXT record shown there
+(`_hula-verify.<host>`), clicks Verify, then points a CNAME at the store's `<slug>.<ROOT_DOMAIN>`. Until it is verified
+the API does not resolve it, so NGINX can safely send every unknown host to the storefront. Not done: HTTPS. It
+needs a wildcard certificate (DNS challenge) and certificates issued on demand for custom domains (Caddy's on-demand
+TLS can ask `/stores/by-host/<host>` before issuing).
+

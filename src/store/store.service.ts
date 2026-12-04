@@ -5,6 +5,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PaymentMethod, StoreRole } from '@prisma/client';
+import { createHmac } from 'crypto';
+import { Resolver } from 'dns/promises';
 import { PrismaService } from '../prisma/prisma.service';
 
 // Subdomains the platform keeps for itself.
@@ -48,7 +50,7 @@ export class StoreService {
         slug,
         currency,
         members: { create: { userId, role: StoreRole.OWNER } },
-        domains: { create: { hostname, isPrimary: true } },
+        domains: { create: { hostname, isPrimary: true, verifiedAt: new Date() } },
         paymentMethods: { create: { method: PaymentMethod.COD, enabled: true } },
       },
       include: { domains: true },
@@ -102,15 +104,16 @@ export class StoreService {
 
   // --- domains ---
 
-  listDomains(storeId: string) {
-    return this.prisma.storeDomain.findMany({
+  async listDomains(storeId: string) {
+    const domains = await this.prisma.storeDomain.findMany({
       where: { storeId },
       orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
     });
+    return domains.map((d) => (d.verifiedAt ? d : { ...d, verifyRecord: verifyRecord(storeId, d.hostname) }));
   }
 
-  // Custom domains only: subdomains of ROOT_DOMAIN belong to store slugs.
-  // ponytail: no DNS/TLS verification, custom domain serving is out of scope (see doc/README.md).
+  // Custom domains only: subdomains of ROOT_DOMAIN belong to store slugs. A new domain does nothing until
+  // verifyDomain finds its TXT record, so typing someone else's hostname gains nothing.
   async addDomain(storeId: string, rawHostname: string | undefined) {
     const hostname = rawHostname?.trim().toLowerCase().replace(/\.$/, '') ?? '';
     const label = '[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?';
@@ -122,14 +125,36 @@ export class StoreService {
       throw new BadRequestException(`subdomains of ${root} are assigned from the store slug`);
     }
     const taken = await this.prisma.storeDomain.findUnique({ where: { hostname } });
-    if (taken) {
+    if (taken && (taken.verifiedAt || taken.storeId === storeId)) {
       throw new ConflictException('hostname is already used');
     }
-    return this.prisma.storeDomain.create({ data: { storeId, hostname } });
+    // another store's unverified claim must not block the real owner (they can't verify, we can)
+    // ponytail: the squatter can re-add it before the owner verifies; owner then re-adds and verifies at once
+    if (taken) await this.prisma.storeDomain.delete({ where: { id: taken.id } });
+    const domain = await this.prisma.storeDomain.create({ data: { storeId, hostname } });
+    return { ...domain, verifyRecord: verifyRecord(storeId, hostname) };
+  }
+
+  async verifyDomain(storeId: string, domainId: string) {
+    const domain = await this.requireDomain(storeId, domainId);
+    if (!domain.verifiedAt) {
+      const { name, value } = verifyRecord(storeId, domain.hostname);
+      const resolver = new Resolver({ timeout: 3000, tries: 2 });
+      if (process.env.DNS_SERVER) resolver.setServers([process.env.DNS_SERVER]); // tests: test/mock-dns.js
+      const found = await resolver.resolveTxt(name).then((records) => records.map((chunks) => chunks.join('')), () => [] as string[]);
+      if (!found.includes(value)) {
+        throw new BadRequestException(`TXT record ${name} = ${value} not found yet. DNS changes can take up to an hour.`);
+      }
+      await this.prisma.storeDomain.update({ where: { id: domainId }, data: { verifiedAt: new Date() } });
+    }
+    return this.listDomains(storeId);
   }
 
   async setPrimaryDomain(storeId: string, domainId: string) {
-    await this.requireDomain(storeId, domainId);
+    const domain = await this.requireDomain(storeId, domainId);
+    if (!domain.verifiedAt) {
+      throw new BadRequestException('verify the domain first');
+    }
     await this.prisma.$transaction([
       this.prisma.storeDomain.updateMany({ where: { storeId }, data: { isPrimary: false } }),
       this.prisma.storeDomain.update({ where: { id: domainId }, data: { isPrimary: true } }),
@@ -234,12 +259,19 @@ export class StoreService {
   }
 
   async findByHostname(hostname: string) {
-    const domain = await this.prisma.storeDomain.findUnique({
-      where: { hostname: hostname.trim().toLowerCase() },
+    const domain = await this.prisma.storeDomain.findFirst({
+      where: { hostname: hostname.trim().toLowerCase(), verifiedAt: { not: null } },
       include: { store: { include: { domains: true } } },
     });
     return domain?.store ?? null;
   }
+}
+
+// The TXT record that proves a store controls a custom domain. Derived (HMAC), so nothing extra is stored.
+function verifyRecord(storeId: string, hostname: string) {
+  const secret = process.env.JWT_SECRET ?? 'dev-secret-change-me';
+  const token = createHmac('sha256', `${secret}:domain`).update(`${storeId}:${hostname}`).digest('hex').slice(0, 32);
+  return { name: `_hula-verify.${hostname}`, value: `hula-verify=${token}` };
 }
 
 const PALETTES = ['default', 'floral', 'warm', 'luxury', 'cool', 'youthful', 'bold'];

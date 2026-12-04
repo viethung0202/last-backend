@@ -69,7 +69,7 @@ export class PaymentService {
       throw new BadRequestException('returnUrl is required for VNPAY');
     }
     const domain = await this.prisma.storeDomain.findFirst({
-      where: { storeId, hostname: url.hostname },
+      where: { storeId, hostname: url.hostname, verifiedAt: { not: null } },
       select: { id: true },
     });
     const devHost = process.env.NODE_ENV !== 'production' && ['localhost', '127.0.0.1'].includes(url.hostname);

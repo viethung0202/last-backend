@@ -273,6 +273,8 @@ model Customer {
   // when the storefront account was created: the account only shows orders from then on,
   // so registering with an email used for guest checkout never reveals those older orders
   passwordSetAt DateTime?
+  // set by the link in the verification or password reset email; unlocks orders placed as a guest
+  emailVerifiedAt DateTime?
   name          String
   // B2B: a percent off every price at checkout; null = retail customer
   b2bDiscount   Decimal?  @db.Decimal(5, 2)

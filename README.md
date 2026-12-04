@@ -35,6 +35,8 @@ Local database: `docker compose up -d postgres` in the repo root (port 5433).
 | `discount` | Discount codes (percent/fixed, limits, dates) |
 | `page` | Page builder data: draft + immutable published versions, restore; nested blocks checked recursively (`SLOTS`, `NESTED_TYPES`) |
 | `ai` | AI page jobs (in-process worker, quota per store) calling the `ai` service |
+| `upload` | Cloudinary signed upload: `POST /stores/:slug/uploads/sign` (store members) returns the upload URL + signed fields; the browser posts the file straight to Cloudinary into `hula/<slug>`. Needs `CLOUDINARY_URL` |
+| `apps` | Third-party app catalog (`App`, blocks declared as JSON and validated in `app-blocks.ts`), install/uninstall per store (`StoreApp`); `public/demo-apps/` holds the demo Countdown Timer app served at `/demo-apps/` |
 | `platform` | Platform admin: stores, merchants, templates, VNPAY credentials |
 | `dashboard` | Admin home: sales series by day, orders, to-do counts |
 

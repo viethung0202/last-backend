@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { APP_BLOCK_TYPE } from '../apps/app-blocks';
 import { PrismaService } from '../prisma/prisma.service';
 
 // Must match the section registry in admin/src/builder/sections.tsx and storefront/src/builder/sections.tsx.
@@ -139,7 +140,10 @@ export class PageService {
     let count = 0;
     const parse = (section: PageData['content'][number], where: string, allowed: readonly string[]): PageData['content'][number] => {
       if (++count > MAX_SECTIONS) throw new BadRequestException(`At most ${MAX_SECTIONS} sections`);
-      if (!section || !allowed.includes(section.type)) throw new BadRequestException(`${where}: unknown type "${section?.type}"`);
+      // App__<app>__<block> = a block from an installed app (rendered as a sandboxed iframe), allowed anywhere
+      if (!section || !(allowed.includes(section.type) || APP_BLOCK_TYPE.test(String(section.type)))) {
+        throw new BadRequestException(`${where}: unknown type "${section?.type}"`);
+      }
       if (!section.props || typeof section.props !== 'object' || Array.isArray(section.props)) {
         throw new BadRequestException(`${where}: props must be an object`);
       }

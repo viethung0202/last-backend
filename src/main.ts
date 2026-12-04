@@ -1,5 +1,7 @@
 import { ArgumentsHost, Catch, ConflictException, NotFoundException } from '@nestjs/common';
 import { BaseExceptionFilter, NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { join } from 'path';
 import { Prisma } from '@prisma/client';
 import { AppModule } from './app.module';
 
@@ -18,7 +20,9 @@ class PrismaErrorFilter extends BaseExceptionFilter {
 }
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // demo third-party app blocks (public/demo-apps), see the App seeded in the app_blocks migration
+  app.useStaticAssets(join(__dirname, '..', 'public'));
   app.enableCors();
   app.useGlobalFilters(new PrismaErrorFilter(app.getHttpAdapter()));
   await app.listen(process.env.PORT ?? 3000);

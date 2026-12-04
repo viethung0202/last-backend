@@ -48,6 +48,7 @@ model Store {
   aiJobs               AiJob[]
   ghn                  StoreGhn?
   metafieldDefinitions MetafieldDefinition[]
+  apps                 StoreApp[]
 }
 
 enum MetafieldType {
@@ -58,6 +59,32 @@ enum MetafieldType {
 }
 
 // A custom product field the merchant defines (Settings -> Custom data); values live in Product.metafields
+// A third-party app in the platform's app catalog (like a Shopify app with a theme app extension).
+// blocks = page-builder blocks it adds, each rendered as a sandboxed iframe of `url` on the storefront:
+// [{ handle, name, url, height, fields: [{ key, label, type: text|number|select, options?, default? }] }]
+model App {
+  id          String     @id @default(cuid())
+  handle      String     @unique
+  name        String
+  developer   String
+  description String     @default("")
+  blocks      Json       @default("[]")
+  published   Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  installs    StoreApp[]
+}
+
+// An app installed on a store: its blocks show up in that store's page builder and storefront.
+model StoreApp {
+  storeId     String
+  appId       String
+  installedAt DateTime @default(now())
+  store       Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  app         App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@id([storeId, appId])
+}
+
 model MetafieldDefinition {
   id        String        @id @default(cuid())
   storeId   String

@@ -1,0 +1,55 @@
+<!doctype html>
+<!-- Demo third-party app block for Hula ("Countdown Timer" by Demo Apps Co.).
+     Hula loads it in a sandboxed iframe with ?shop=<store>&heading=...&endsAt=YYYY-MM-DD&theme=dark|light
+     and listens for { type: 'hula:resize', height } to size the frame. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Countdown</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; }
+  .box { padding: 24px 16px; text-align: center; }
+  .dark { background: #111; color: #fff; }
+  .light { background: #fff4e5; color: #4a2b00; }
+  h2 { margin: 0 0 12px; font-size: 20px; font-weight: 600; }
+  .units { display: flex; justify-content: center; gap: 12px; }
+  .unit { min-width: 64px; }
+  .unit b { display: block; font-size: 30px; font-variant-numeric: tabular-nums; }
+  .unit span { font-size: 12px; opacity: .7; text-transform: uppercase; letter-spacing: .06em; }
+  .done { font-size: 18px; }
+</style>
+</head>
+<body>
+<div class="box" id="box">
+  <h2 id="heading"></h2>
+  <div class="units" id="units"></div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search)
+  const box = document.getElementById('box')
+  box.className = 'box ' + (q.get('theme') === 'light' ? 'light' : 'dark')
+  document.getElementById('heading').textContent = q.get('heading') || 'Sale ends in'
+  // end of the given day, local time
+  const end = new Date((q.get('endsAt') || '') + 'T23:59:59')
+  const units = document.getElementById('units')
+  function tick() {
+    const left = end - Date.now()
+    if (!(left > 0)) {
+      units.innerHTML = '<div class="done">' + (isNaN(end) ? 'Set an end date' : 'This offer has ended') + '</div>'
+      return
+    }
+    const parts = [['Days', 86400000], ['Hours', 3600000], ['Min', 60000], ['Sec', 1000]]
+    let rest = left
+    units.innerHTML = parts.map(([label, ms]) => {
+      const n = Math.floor(rest / ms); rest -= n * ms
+      return '<div class="unit"><b>' + String(n).padStart(2, '0') + '</b><span>' + label + '</span></div>'
+    }).join('')
+  }
+  tick(); setInterval(tick, 1000)
+  // tell Hula how tall we are
+  const resize = () => parent.postMessage({ type: 'hula:resize', height: box.offsetHeight }, '*')
+  new ResizeObserver(resize).observe(document.body); resize()
+</script>
+</body>
+</html>

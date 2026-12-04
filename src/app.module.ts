@@ -16,6 +16,8 @@ import { PageModule } from './page/page.module';
 import { PlatformModule } from './platform/platform.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { ShippingModule } from './shipping/shipping.module';
+import { AppsModule } from './apps/apps.module';
+import { UploadModule } from './upload/upload.module';
 
 @Module({
   imports: [
@@ -34,6 +36,8 @@ import { ShippingModule } from './shipping/shipping.module';
     PageModule,
     PlatformModule,
     ShippingModule,
+    AppsModule,
+    UploadModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -62,7 +62,7 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
     return count ? job : null;
   }
 
-  private async run(job: { id: string; storeId: string | null; brief: string; images: Prisma.JsonValue; templateName: string | null }) {
+  private async run(job: { id: string; storeId: string | null; brief: string; images: Prisma.JsonValue; templateName: string | null; section: string | null }) {
     try {
       const page = await this.generate(job);
       await this.prisma.$transaction(async (tx) => {
@@ -80,7 +80,7 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async generate(job: { storeId: string | null; brief: string; images: Prisma.JsonValue }) {
+  private async generate(job: { storeId: string | null; brief: string; images: Prisma.JsonValue; section: string | null }) {
     // the model may only link to this store's collections, so send the real ones
     const collections = job.storeId
       ? await this.prisma.collection.findMany({ where: { storeId: job.storeId }, select: { slug: true, name: true }, orderBy: { name: 'asc' }, take: 30 })
@@ -90,13 +90,17 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
     const brief = store && !job.brief.toLowerCase().includes(store.name.toLowerCase()) ? `Shop ${store.name}. ${job.brief}`.slice(0, 2000) : job.brief; // ai-service caps briefs at 2000
     let res: Response;
     try {
-      res = await fetch(`${process.env.AI_SERVICE_URL!.replace(/\/$/, '')}/generate`, {
+      // a section job (page editor "Rewrite / Create with AI") asks for that one section: a few seconds, not a page.
+      // A Card has no model section of its own: its copy comes from an ImageWithText (the editor maps the props).
+      const type = job.section === 'Card' ? 'ImageWithText' : job.section;
+      res = await fetch(`${process.env.AI_SERVICE_URL!.replace(/\/$/, '')}/${type ? 'generate-section' : 'generate'}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...(process.env.AI_SERVICE_TOKEN ? { 'x-api-key': process.env.AI_SERVICE_TOKEN } : {}) },
-        body: JSON.stringify({ brief, collections, images: job.images ?? {} }),
+        body: JSON.stringify({ brief, collections, images: job.images ?? {}, ...(type ? { type } : {}) }),
         signal: AbortSignal.timeout(timeoutMs()),
       });
-    } catch {
+    } catch (e) {
+      this.log.warn(`AI service request failed: ${(e as Error).message} ${String((e as { cause?: unknown }).cause ?? '')}`);
       throw new Error('The AI service did not answer in time. Try again later.');
     }
     const body = (await res.json().catch(() => null)) as { page?: unknown; detail?: { message?: string; errors?: string[] } | string } | null;

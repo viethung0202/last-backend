@@ -62,6 +62,17 @@ ok=0; for _ in 1 2 3; do c=$(req "$S/ai/pages" -X POST "${D[@]}" -d "{\"brief\":
 sleep 2
 [ "$(req "$S/ai/pages" -X POST "${D[@]}" -d "{\"brief\":\"$BRIEF\"}")" = 429 ] || fail "daily limit not enforced"
 
+# --- one section (page editor AI): own quota (AI_SECTION_DAILY_LIMIT), the service writes just that section,
+# a Card gets an ImageWithText's copy, section jobs stay out of the page job list
+for t in Banner Card; do
+  [ "$(req "$S/ai/pages" -X POST "${D[@]}" -d "{\"brief\":\"$BRIEF\",\"section\":\"$t\"}")" = 201 ] || fail "section job $t blocked by the page quota $(body)"
+  J=$(body | jq -r .id); [ "$(wait_job $J)" = SUCCEEDED ] || fail "section job $t $(body)"
+  want=$t; [ $t = Card ] && want=ImageWithText
+  [ "$(body | jq -c '[.result.content[].type]')" = "[\"$want\"]" ] || fail "section $t result $(body)"
+done
+[ "$(req "$S/ai/pages" -X POST "${D[@]}" -d "{\"brief\":\"$BRIEF\",\"section\":\"Spacer\"}")" = 400 ] || fail "unknown section type accepted"
+[ "$(req "$S/ai/pages" "${D[@]}")" = 200 ] && [ "$(body | jq '[.[] | select(.status=="SUCCEEDED")] | length')" -le 4 ] || fail "section jobs listed as page jobs"
+
 # --- platform admin: template job, result becomes an unpublished AI template
 ATOKEN=$(login "$ADMIN_EMAIL")
 A=(-H "authorization: Bearer $ATOKEN" "${json[@]}")

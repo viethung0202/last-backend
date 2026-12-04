@@ -30,18 +30,22 @@ export class AiService {
     }
     const section = input.section ?? null;
     if (section !== null && !SECTIONS.includes(section as string)) throw new BadRequestException(`section must be one of ${SECTIONS.join(', ')}`);
-    if (storeId) await this.assertQuota(storeId);
+    if (storeId) await this.assertQuota(storeId, section !== null);
     return this.prisma.aiJob.create({ data: { storeId, brief, images, templateName, section: section as string | null }, select: listed });
   }
 
+  // Pages and single sections have separate daily quotas: a section costs a few seconds of model time, a page 20-40 s.
   // ponytail: counts per store, not per user; add a userId column if one member could hog the quota.
-  private async assertQuota(storeId: string) {
+  private async assertQuota(storeId: string, isSection: boolean) {
     const [active, today] = await Promise.all([
       this.prisma.aiJob.count({ where: { storeId, status: { in: [AiJobStatus.PENDING, AiJobStatus.RUNNING] } } }),
-      this.prisma.aiJob.count({ where: { storeId, status: { not: AiJobStatus.FAILED }, createdAt: { gt: new Date(Date.now() - 86_400_000) } } }),
+      this.prisma.aiJob.count({
+        where: { storeId, section: isSection ? { not: null } : null, status: { not: AiJobStatus.FAILED }, createdAt: { gt: new Date(Date.now() - 86_400_000) } },
+      }),
     ]);
     if (active >= 2) throw new HttpException('Wait for your current generations to finish', HttpStatus.TOO_MANY_REQUESTS);
-    if (today >= Number(process.env.AI_DAILY_LIMIT ?? 20)) throw new HttpException('Daily AI generation limit reached', HttpStatus.TOO_MANY_REQUESTS);
+    const max = isSection ? Number(process.env.AI_SECTION_DAILY_LIMIT ?? 100) : Number(process.env.AI_DAILY_LIMIT ?? 20);
+    if (today >= max) throw new HttpException('Daily AI generation limit reached', HttpStatus.TOO_MANY_REQUESTS);
   }
 
   list(storeId: string | null) {

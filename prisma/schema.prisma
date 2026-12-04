@@ -509,6 +509,8 @@ model AiJob {
   brief        String
   images       Json?
   templateName String?
+  // set when the editor asks for one section ("Rewrite with AI"); those jobs stay out of the page job list
+  section      String?
   status       AiJobStatus @default(PENDING)
   result       Json?
   error        String?

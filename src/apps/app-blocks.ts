@@ -30,7 +30,8 @@ export function parseBlocks(raw: unknown): AppBlock[] {
     if (!HANDLE.test(handle) || handles.has(handle)) throw bad(`${where}.handle must be a unique slug like "countdown"`);
     handles.add(handle);
     const url = text(b.url, `${where}.url`, 500);
-    if (!/^https?:\/\/[^\s"'<>]+$/i.test(url)) throw bad(`${where}.url must be an http(s) URL`);
+    // https only: an http iframe on an https storefront is blocked as mixed content (http is fine for local dev apps)
+    if (!/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)[^\s"'<>]+$/i.test(url)) throw bad(`${where}.url must be an https URL (http only for localhost)`);
     const height = b.height === undefined ? 200 : Number(b.height);
     if (!Number.isInteger(height) || height < 40 || height > 2000) throw bad(`${where}.height must be 40 to 2000`);
     const fieldsRaw = b.fields ?? [];

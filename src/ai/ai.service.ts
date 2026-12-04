@@ -2,7 +2,8 @@ import { BadRequestException, HttpException, HttpStatus, Injectable, ServiceUnav
 import { AiJobStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
-export type AiRequest = { brief?: unknown; images?: { hero?: unknown; story?: unknown } };
+export type AiRequest = { brief?: unknown; images?: { hero?: unknown; story?: unknown }; section?: unknown };
+const SECTIONS = ['Hero', 'Banner', 'RichText', 'ImageWithText', 'Card'];
 
 const listed = { id: true, brief: true, status: true, error: true, createdAt: true, finishedAt: true } satisfies Prisma.AiJobSelect;
 
@@ -27,8 +28,10 @@ export class AiService {
       if (typeof url !== 'string' || !/^https?:\/\/\S{1,500}$/i.test(url)) throw new BadRequestException(`images.${role} must be an http(s) URL`);
       images[role] = url;
     }
+    const section = input.section ?? null;
+    if (section !== null && !SECTIONS.includes(section as string)) throw new BadRequestException(`section must be one of ${SECTIONS.join(', ')}`);
     if (storeId) await this.assertQuota(storeId);
-    return this.prisma.aiJob.create({ data: { storeId, brief, images, templateName }, select: listed });
+    return this.prisma.aiJob.create({ data: { storeId, brief, images, templateName, section: section as string | null }, select: listed });
   }
 
   // ponytail: counts per store, not per user; add a userId column if one member could hog the quota.
@@ -42,7 +45,7 @@ export class AiService {
   }
 
   list(storeId: string | null) {
-    return this.prisma.aiJob.findMany({ where: { storeId }, select: listed, orderBy: { createdAt: 'desc' }, take: 10 });
+    return this.prisma.aiJob.findMany({ where: { storeId, section: null }, select: listed, orderBy: { createdAt: 'desc' }, take: 10 });
   }
 
   async get(storeId: string, id: string) {

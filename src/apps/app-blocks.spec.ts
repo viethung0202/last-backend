@@ -12,6 +12,8 @@ describe('app blocks', () => {
     const bad = [
       [],
       [{ ...block, url: 'javascript:alert(1)' }],
+      [{ ...block, url: 'http://apps.example.com/c' }], // mixed content on an https storefront
+      [{ ...block, url: 'http://localhost.evil.com/c' }],
       [{ ...block, handle: 'Bad Handle' }],
       [block, block], // duplicate handle
       [{ ...block, height: 5 }],
@@ -20,6 +22,7 @@ describe('app blocks', () => {
       [{ ...block, fields: [{ key: 'a', label: 'x', type: 'html' }] }],
     ];
     for (const blocks of bad) expect(() => parseBlocks(blocks)).toThrow(BadRequestException);
+    expect(parseBlocks([{ ...block, url: 'http://localhost:3999/demo-apps/countdown.html' }])[0].url).toContain('localhost');
   });
 
   it('names page block types App__<app>__<block>', () => {

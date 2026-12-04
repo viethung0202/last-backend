@@ -3,8 +3,11 @@
 NGINX in front of N identical API instances, one PostgreSQL. The API is stateless (JWT auth, no sessions or
 in-memory caches), and its two background timers are safe when every instance runs them: the AI worker claims a job
 with an atomic `PENDING -> RUNNING` update, and the unpaid-order sweep cancels by status. So instances can be added
-or killed freely. Skipped on purpose: Redis (nothing to cache or queue yet; AI jobs live in PostgreSQL) and MinIO
-(no file uploads; images are URLs).
+or killed freely. Login rate limits are counted in PostgreSQL (`RateLimitHit`), so every instance sees the same
+failures; `TRUST_PROXY: 1` makes the per-IP limit use the client address from NGINX's `X-Forwarded-For`. Skipped on
+purpose: Redis (nothing to cache or queue yet; AI jobs live in PostgreSQL) and MinIO (images go straight to
+Cloudinary, the API only signs the upload). The results below predate the per-request user lookup in
+`MerchantAuthGuard` (password-version check on admin requests); storefront reads are unaffected.
 
 ```
 docker compose -f deploy/docker-compose.yml up -d --build --wait --scale api=3   # http://localhost:8080

@@ -37,7 +37,8 @@ export class TenantGuard implements CanActivate {
     if (type !== 'Bearer' || !token) return false;
     try {
       const user = this.tokens.verify(token);
-      return !!(await this.prisma.storeMember.findUnique({ where: { userId_storeId: { userId: user.id, storeId } } }));
+      const member = await this.prisma.storeMember.findUnique({ where: { userId_storeId: { userId: user.id, storeId } }, select: { user: { select: { passwordHash: true } } } });
+      return !!member && this.tokens.isCurrent(user.pv, member.user.passwordHash);
     } catch {
       return false;
     }

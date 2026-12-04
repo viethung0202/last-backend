@@ -39,7 +39,7 @@ export class GoogleCallbackController {
     const user = await this.prisma.user.findUnique({ where: { id: link.sub } });
     if (!user) throw new BadRequestException('This link is invalid or has expired');
     const publicUser = { id: user.id, email: user.email, name: user.name };
-    return { user: publicUser, token: this.tokens.sign(publicUser) };
+    return { user: publicUser, token: this.tokens.sign({ ...publicUser, passwordHash: user.passwordHash }) };
   }
 
   @Get('callback')

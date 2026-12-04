@@ -1,6 +1,6 @@
-import { BadRequestException, HttpException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
+import { TokenService } from '../auth/token.service';
 import { passwordFingerprint, readLink, signLink } from './account-links';
-import { assertNotLimited, clearHits, recordHit } from '../auth/rate-limit';
 import { readState, startUrl } from './google';
 
 describe('account links', () => {
@@ -19,16 +19,6 @@ describe('account links', () => {
       expect(() => readLink(bad, 'verify')).toThrow(BadRequestException);
     }
     expect(() => readLink(token, 'reset')).toThrow(BadRequestException);
-  });
-});
-
-describe('rate limit', () => {
-  it('blocks after max hits and clears on success', () => {
-    const key = `test:${Math.random()}`;
-    for (let i = 0; i < 5; i++) recordHit(key);
-    expect(() => assertNotLimited(key, 5, 60_000)).toThrow(HttpException);
-    clearHits(key);
-    expect(() => assertNotLimited(key, 5, 60_000)).not.toThrow();
   });
 });
 
@@ -61,5 +51,16 @@ describe('merchant links', () => {
     expect(() => readLink(signLink('u1', 'admin-reset', 60, 'h'), 'reset')).toThrow(BadRequestException);
     expect(() => readLink(signLink('c1', 'google', 60), 'admin-google')).toThrow(BadRequestException);
     expect(readLink(signLink('u1', 'admin-reset', 60, 'h'), 'admin-reset').ph).toBe(passwordFingerprint('h'));
+  });
+});
+
+describe('session tokens', () => {
+  it('end when the password changes', () => {
+    const tokens = new TokenService();
+    const { pv } = tokens.verify(tokens.sign({ id: 'u1', email: 'a@b.c', name: 'A', passwordHash: 'hash-1' }));
+    expect(tokens.isCurrent(pv, 'hash-1')).toBe(true);
+    expect(tokens.isCurrent(pv, 'hash-2')).toBe(false);
+    expect(tokens.isCurrent(undefined, 'hash-1')).toBe(false); // issued before password versions existed
+    expect(pv).not.toContain('hash'); // keyed hash, reveals nothing
   });
 });

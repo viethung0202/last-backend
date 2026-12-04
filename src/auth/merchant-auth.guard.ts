@@ -1,11 +1,15 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
 import { TokenService } from './token.service';
 
 @Injectable()
 export class MerchantAuthGuard implements CanActivate {
-  constructor(private readonly tokens: TokenService) {}
+  constructor(
+    private readonly tokens: TokenService,
+    private readonly prisma: PrismaService,
+  ) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
     const header = request.headers.authorization;
     const [type, token] = typeof header === 'string' ? header.split(' ') : [];
@@ -13,7 +17,13 @@ export class MerchantAuthGuard implements CanActivate {
       throw new UnauthorizedException('Missing bearer token');
     }
 
-    request.user = this.tokens.verify(token);
+    const { pv, ...user } = this.tokens.verify(token);
+    // one indexed lookup per request: a password reset (or a deleted account) ends older sessions
+    const row = await this.prisma.user.findUnique({ where: { id: user.id }, select: { passwordHash: true } });
+    if (!row || !this.tokens.isCurrent(pv, row.passwordHash)) {
+      throw new UnauthorizedException('Invalid token: sign in again');
+    }
+    request.user = user;
     return true;
   }
 }

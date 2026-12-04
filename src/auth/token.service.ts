@@ -14,7 +14,11 @@ type TokenPayload = {
   email: string;
   name: string;
   exp: number;
+  pv?: string;
 };
+
+// AuthUser plus the password hash the token is tied to (null: account without a password, e.g. Google-only)
+type Signable = AuthUser & { passwordHash: string | null };
 
 function base64url(input: string | Buffer) {
   return Buffer.from(input)
@@ -30,7 +34,9 @@ export class TokenService {
 
   // kind 'customer' = storefront shopper: signed with a different key, so a shopper token is
   // never accepted where a merchant token is expected (and the other way round)
-  sign(user: AuthUser, kind: TokenKind = 'merchant') {
+  // pv = password version: changing the password (reset link) ends every session issued before it,
+  // checked by assertCurrent() wherever the account row is loaded anyway.
+  sign(user: Signable, kind: TokenKind = 'merchant') {
     const header = base64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
     const payload = base64url(
       JSON.stringify({
@@ -38,13 +44,14 @@ export class TokenService {
         email: user.email,
         name: user.name,
         exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7,
+        pv: this.passwordVersion(user.passwordHash),
       }),
     );
     const signature = this.signature(`${header}.${payload}`, kind);
     return `${header}.${payload}.${signature}`;
   }
 
-  verify(token: string, kind: TokenKind = 'merchant'): AuthUser {
+  verify(token: string, kind: TokenKind = 'merchant'): AuthUser & { pv?: string } {
     const [header, payload, signature] = token.split('.');
     if (!header || !payload || !signature) {
       throw new UnauthorizedException('Invalid token');
@@ -72,7 +79,17 @@ export class TokenService {
     if (data.exp < Math.floor(Date.now() / 1000)) {
       throw new UnauthorizedException('Token expired');
     }
-    return { id: data.sub, email: data.email, name: data.name };
+    return { id: data.sub, email: data.email, name: data.name, pv: data.pv };
+  }
+
+  // the token was issued for the account's current password (tokens from before this check have no pv: also ended)
+  isCurrent(pv: string | undefined, passwordHash: string | null) {
+    return pv === this.passwordVersion(passwordHash);
+  }
+
+  // keyed hash of the password hash, so the token reveals nothing about it
+  private passwordVersion(passwordHash: string | null) {
+    return base64url(createHmac('sha256', `${this.secret}:pv`).update(passwordHash ?? '').digest()).slice(0, 12);
   }
 
   private signature(value: string, kind: TokenKind) {

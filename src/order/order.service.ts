@@ -513,17 +513,18 @@ export class OrderService {
 
   private async accountFor(storeId: string, token: string) {
     let id: string;
+    let pv: string | undefined;
     try {
-      ({ id } = this.tokens.verify(token, 'customer'));
+      ({ id, pv } = this.tokens.verify(token, 'customer'));
     } catch {
       throw new UnauthorizedException('Your session expired. Sign in again.');
     }
     const customer = await this.prisma.customer.findFirst({
       where: { id, storeId, passwordSetAt: { not: null } },
-      select: { email: true, b2bDiscount: true },
+      select: { email: true, b2bDiscount: true, passwordHash: true },
     });
-    if (!customer) throw new UnauthorizedException('Your session expired. Sign in again.');
-    return customer;
+    if (!customer || !this.tokens.isCurrent(pv, customer.passwordHash)) throw new UnauthorizedException('Your session expired. Sign in again.');
+    return { email: customer.email, b2bDiscount: customer.b2bDiscount };
   }
 
   // Prices cart lines from the DB (never trusts the client) and applies the discount code.

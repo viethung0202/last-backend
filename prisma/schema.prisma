@@ -523,3 +523,14 @@ model AiJob {
   @@index([storeId, createdAt])
   @@index([status, createdAt])
 }
+
+// Brute-force counters (failed logins, reset emails) keyed by email/IP, in the DB so every API instance
+// behind NGINX shares them. Rows older than a day are deleted as new ones arrive (auth/rate-limit.ts).
+model RateLimitHit {
+  id  BigInt   @id @default(autoincrement())
+  key String
+  at  DateTime @default(now())
+
+  @@index([key, at])
+  @@index([at])
+}

@@ -24,6 +24,10 @@ async function bootstrap() {
   // demo third-party app blocks (public/demo-apps), see the App seeded in the app_blocks migration
   app.useStaticAssets(join(__dirname, '..', 'public'));
   app.enableCors();
+  // behind NGINX every request comes from the proxy: TRUST_PROXY=1 (number of proxy hops) makes @Ip() the
+  // client address from X-Forwarded-For, so per-IP login limits don't lock out everyone at once.
+  // Leave unset when the API is reached directly, or clients could fake their IP with that header.
+  if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY));
   app.useGlobalFilters(new PrismaErrorFilter(app.getHttpAdapter()));
   await app.listen(process.env.PORT ?? 3000);
 }

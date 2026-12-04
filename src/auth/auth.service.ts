@@ -33,11 +33,12 @@ export class AuthService {
       throw new ConflictException('Email already registered');
     }
 
+    const passwordHash = hashPassword(password);
     const user = await this.prisma.user.create({
-      data: { email, name, passwordHash: hashPassword(password) },
+      data: { email, name, passwordHash },
       select: { id: true, email: true, name: true },
     });
-    return { user, token: this.tokens.sign(user) };
+    return { user, token: this.tokens.sign({ ...user, passwordHash }) };
   }
 
   async login(input: LoginInput) {
@@ -50,7 +51,7 @@ export class AuthService {
     }
 
     const publicUser = { id: user.id, email: user.email, name: user.name };
-    return { user: publicUser, token: this.tokens.sign(publicUser) };
+    return { user: publicUser, token: this.tokens.sign({ ...publicUser, passwordHash: user.passwordHash }) };
   }
 
   // Merchant "forgot password": a 1-hour signed link to the admin (ADMIN_URL), dead once the password changes.
@@ -75,9 +76,11 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { id: link.sub } });
     // a used link no longer matches: the password hash it was issued for has changed
     if (!user || passwordFingerprint(user.passwordHash) !== link.ph) throw new BadRequestException('This link is invalid or has expired');
-    await this.prisma.user.update({ where: { id: user.id }, data: { passwordHash: hashPassword(password) } });
+    // the new hash ends every session signed for the old one; this browser gets a fresh token
+    const passwordHash = hashPassword(password);
+    await this.prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
     const publicUser = { id: user.id, email: user.email, name: user.name };
-    return { user: publicUser, token: this.tokens.sign(publicUser) };
+    return { user: publicUser, token: this.tokens.sign({ ...publicUser, passwordHash }) };
   }
 
   private requiredEmail(value: string | undefined) {

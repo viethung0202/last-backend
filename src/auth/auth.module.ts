@@ -5,10 +5,11 @@ import { MerchantAuthGuard } from './merchant-auth.guard';
 import { StoreMemberGuard } from './store-member.guard';
 import { StoreOwnerGuard } from './store-owner.guard';
 import { TokenService } from './token.service';
+import { RateLimiter } from './rate-limit';
 
 @Module({
   controllers: [AuthController],
-  providers: [AuthService, TokenService, MerchantAuthGuard, StoreMemberGuard, StoreOwnerGuard],
-  exports: [TokenService, MerchantAuthGuard, StoreMemberGuard, StoreOwnerGuard],
+  providers: [AuthService, TokenService, RateLimiter, MerchantAuthGuard, StoreMemberGuard, StoreOwnerGuard],
+  exports: [TokenService, RateLimiter, MerchantAuthGuard, StoreMemberGuard, StoreOwnerGuard],
 })
 export class AuthModule {}

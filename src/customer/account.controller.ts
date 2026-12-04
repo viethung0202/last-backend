@@ -7,7 +7,7 @@ import { TokenService } from '../auth/token.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CurrentStore } from '../store/current-store.decorator';
 import { TenantGuard } from '../store/tenant.guard';
-import { assertNotLimited, clearHits, limit, recordHit } from '../auth/rate-limit';
+import { RateLimiter } from '../auth/rate-limit';
 import { sendMail } from '../mail/mail';
 import { passwordFingerprint, readLink, signLink, storeUrl } from './account-links';
 
@@ -25,6 +25,7 @@ export class AccountController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tokens: TokenService,
+    private readonly limits: RateLimiter,
   ) {}
 
   @Post('register')
@@ -51,15 +52,15 @@ export class AccountController {
     const email = this.email(body.email);
     const byEmail = `login:${store.id}:${email}`;
     const byIp = `login-ip:${ip}`;
-    assertNotLimited(byEmail, 5, 15 * MIN);
-    assertNotLimited(byIp, 30, 15 * MIN);
+    await this.limits.assertNotLimited(byEmail, 5, 15 * MIN);
+    await this.limits.assertNotLimited(byIp, 30, 15 * MIN);
     const customer = await this.prisma.customer.findUnique({ where: { storeId_email: { storeId: store.id, email } } });
     if (!customer?.passwordHash || !verifyPassword(body.password ?? '', customer.passwordHash)) {
-      recordHit(byEmail);
-      recordHit(byIp);
+      await this.limits.recordHit(byEmail);
+      await this.limits.recordHit(byIp);
       throw new UnauthorizedException('Invalid email or password');
     }
-    clearHits(byEmail);
+    await this.limits.clearHits(byEmail);
     return this.session(customer);
   }
 
@@ -90,8 +91,8 @@ export class AccountController {
   @Post('forgot')
   async forgot(@CurrentStore() store: Store, @Body() body: Credentials, @Ip() ip: string) {
     const email = this.email(body.email);
-    limit(`forgot:${store.id}:${email}`, 3, 60 * MIN);
-    limit(`forgot-ip:${ip}`, 10, 60 * MIN);
+    await this.limits.limit(`forgot:${store.id}:${email}`, 3, 60 * MIN);
+    await this.limits.limit(`forgot-ip:${ip}`, 10, 60 * MIN);
     const customer = await this.prisma.customer.findUnique({ where: { storeId_email: { storeId: store.id, email } } });
     // also for Google-only accounts (no password yet): the link lets them set one
     if (customer?.passwordSetAt) {
@@ -121,7 +122,7 @@ export class AccountController {
       where: { id: customer.id },
       data: { passwordHash: hashPassword(password), emailVerifiedAt: customer.emailVerifiedAt ?? new Date() },
     });
-    clearHits(`login:${store.id}:${customer.email}`);
+    await this.limits.clearHits(`login:${store.id}:${customer.email}`);
     return this.session(updated);
   }
 
@@ -138,7 +139,7 @@ export class AccountController {
   async resendVerify(@CurrentStore() store: Store, @Headers('authorization') header?: string) {
     const customer = await this.signedIn(store, header);
     if (customer.emailVerifiedAt) return { ok: true };
-    limit(`verify:${customer.id}`, 3, 60 * MIN);
+    await this.limits.limit(`verify:${customer.id}`, 3, 60 * MIN);
     this.sendVerify(store, customer);
     return { ok: true };
   }
@@ -166,10 +167,10 @@ export class AccountController {
   private async signedIn(store: Store, header?: string) {
     const [type, token] = header?.split(' ') ?? [];
     if (type !== 'Bearer' || !token) throw new UnauthorizedException('Sign in first');
-    const { id } = this.tokens.verify(token, 'customer');
-    // the token must belong to this store's customer, not a shopper of another store
+    const { id, pv } = this.tokens.verify(token, 'customer');
+    // the token must belong to this store's customer, not a shopper of another store, and predate no password change
     const customer = await this.prisma.customer.findFirst({ where: { id, storeId: store.id, passwordSetAt: { not: null } } });
-    if (!customer) throw new UnauthorizedException('Sign in first');
+    if (!customer || !this.tokens.isCurrent(pv, customer.passwordHash)) throw new UnauthorizedException('Sign in first');
     return customer;
   }
 
@@ -198,7 +199,7 @@ export class AccountController {
 
 
   private session(customer: Customer) {
-    const user = { id: customer.id, email: customer.email, name: customer.name };
+    const user = { id: customer.id, email: customer.email, name: customer.name, passwordHash: customer.passwordHash };
     return { customer: this.publicCustomer(customer), token: this.tokens.sign(user, 'customer') };
   }
 

@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PaymentMethod, StoreRole } from '@prisma/client';
+import { StoreRole } from '@prisma/client';
 import { createHmac } from 'crypto';
 import { Resolver } from 'dns/promises';
 import { PrismaService } from '../prisma/prisma.service';
@@ -51,7 +51,6 @@ export class StoreService {
         currency,
         members: { create: { userId, role: StoreRole.OWNER } },
         domains: { create: { hostname, isPrimary: true, verifiedAt: new Date() } },
-        paymentMethods: { create: { method: PaymentMethod.COD, enabled: true } },
       },
       include: { domains: true },
     });
@@ -66,8 +65,8 @@ export class StoreService {
     return memberships.map(({ store, role }) => ({ ...store, role }));
   }
 
-  update(storeId: string, data: { name?: string; currency?: string; shippingFee?: number | string; b2bMinOrder?: number | string; theme?: unknown }) {
-    const patch: { name?: string; currency?: string; shippingFee?: number; b2bMinOrder?: number; theme?: Theme } = {};
+  update(storeId: string, data: { name?: string; currency?: string; theme?: unknown }) {
+    const patch: { name?: string; currency?: string; theme?: Theme } = {};
     if (data.theme !== undefined) {
       patch.theme = parseTheme(data.theme);
     }
@@ -81,18 +80,6 @@ export class StoreService {
       patch.currency = data.currency.trim().toUpperCase();
       if (!/^[A-Z]{3}$/.test(patch.currency)) {
         throw new BadRequestException('currency must be a 3-letter ISO code');
-      }
-    }
-    if (data.shippingFee !== undefined) {
-      patch.shippingFee = Number(data.shippingFee);
-      if (!Number.isFinite(patch.shippingFee) || patch.shippingFee < 0) {
-        throw new BadRequestException('shippingFee must be 0 or more');
-      }
-    }
-    if (data.b2bMinOrder !== undefined) {
-      patch.b2bMinOrder = Number(data.b2bMinOrder);
-      if (!Number.isFinite(patch.b2bMinOrder) || patch.b2bMinOrder < 0) {
-        throw new BadRequestException('b2bMinOrder must be 0 or more');
       }
     }
     return this.prisma.store.update({

@@ -59,7 +59,7 @@ export function parseValues(defs: FieldDef[], raw: unknown, what = 'field') {
   return out;
 }
 
-// metafield values of a product / collection / customer: shape check, then referenced entries must exist
+// metafield values of a product / collection: shape check, then referenced entries must exist
 export async function parseMetafields(prisma: PrismaService, storeId: string, owner: MetafieldOwner, raw: unknown) {
   const defs = await prisma.metafieldDefinition.findMany({ where: { storeId, owner } });
   const values = parseValues(defs, raw, 'metafield');

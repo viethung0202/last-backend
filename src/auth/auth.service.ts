@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
-import { passwordFingerprint, readLink, signLink } from '../customer/account-links';
+import { passwordFingerprint, readLink, signLink } from './account-links';
 import { sendMail } from '../mail/mail';
 import { PrismaService } from '../prisma/prisma.service';
 import { hashPassword, verifyPassword } from './password';

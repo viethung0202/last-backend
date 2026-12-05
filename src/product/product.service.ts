@@ -26,6 +26,7 @@ export type ProductInput = {
   categorySlug?: string | null;
   collectionIds?: string[];
   images?: Array<{ url?: string; alt?: string | null }>;
+  modelUrl?: string | null;
   // Shopify-style: up to 3 options, variants = one row per combination
   options?: Array<{ name?: string; values?: string[] }>;
   variants?: VariantInput[];
@@ -92,6 +93,7 @@ export class ProductService {
         seoDescription: data.seoDescription?.trim() || null,
         status,
         metafields: await this.parseMetafields(storeId, data.metafields),
+        modelUrl: this.parseModelUrl(data.modelUrl),
         images: { create: this.parseImages(data.images) },
         options: { create: this.optionRows(options) },
         collections: { create: collectionIds.map((collectionId) => ({ collectionId })) },
@@ -118,6 +120,7 @@ export class ProductService {
       productData.seoDescription = data.seoDescription?.trim() || null;
     }
     if (data.status !== undefined) productData.status = this.optionalStatus(data.status);
+    if (data.modelUrl !== undefined) productData.modelUrl = this.parseModelUrl(data.modelUrl);
     if (data.metafields !== undefined) productData.metafields = await this.parseMetafields(storeId, data.metafields);
     if (data.categorySlug !== undefined) {
       productData.category = data.categorySlug
@@ -283,6 +286,16 @@ export class ProductService {
       throw new BadRequestException('variants are required when options are set');
     }
     return this.parseVariants([{ price: data.price, stock: data.stock }], []);
+  }
+
+  // same rule as modelSrc() in the shared sections: https, ends in .glb/.gltf
+  private parseModelUrl(raw: unknown) {
+    const url = typeof raw === 'string' ? raw.trim() : '';
+    if (!url) return null;
+    if (url.length > 1000 || !/^https:\/\/[^\s"'<>]+\.(glb|gltf)(\?[^\s"'<>]*)?$/i.test(url)) {
+      throw new BadRequestException('3D model must be an https link to a .glb or .gltf file');
+    }
+    return url;
   }
 
   private parseImages(raw: ProductInput['images']) {

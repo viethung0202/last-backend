@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# HTTP smoke test: platform admin (stores lock/unlock, templates, VNPAY settings).
+# HTTP smoke test: platform admin (stats, stores lock/unlock, templates).
 # Usage: PLATFORM_ADMIN_EMAILS must contain $ADMIN_EMAIL on the server.
-# WARNING: resets the platform VNPAY setting; run against a local DB, not production.
 #   API=http://localhost:3000 ADMIN_EMAIL=admin@x.com bash test/smoke-platform.sh   (needs jq)
 set -euo pipefail
 API=${API:-http://localhost:3000}
@@ -26,7 +25,7 @@ req "$API/stores" "${D[@]}" -d "{\"name\":\"Pl\",\"slug\":\"$slug\"}" >/dev/null
 
 [ "$(req "$P/stats")" = 401 ] || fail "stats public"
 [ "$(req "$P/stats" "${D[@]}")" = 403 ] || fail "merchant reached platform"
-[ "$(req "$P/stats" "${A[@]}")" = 200 ] && [ "$(body | jq '.stores >= 1')" = true ] || fail "stats $(body)"
+[ "$(req "$P/stats" "${A[@]}")" = 200 ] && [ "$(body | jq '.stores >= 1 and .pages >= 0 and (has("orders") | not)')" = true ] || fail "stats $(body)"
 
 # lock / unlock a store
 SID=$(req "$P/stores?q=$slug" "${A[@]}" >/dev/null; body | jq -r ".[] | select(.slug==\"$slug\") | .id")
@@ -60,16 +59,6 @@ PID=$(body | jq -r .id)
 [ "$(req "$S/pages/$PID" "${D[@]}")" = 200 ] && [ "$(body | jq -r .draft.content[0].props.title)" = "From template" ] || fail "template data not copied $(body)"
 [ "$(req -X DELETE "$P/templates/$TID" "${A[@]}")" = 200 ] || fail "delete template"
 [ "$(req "$S/pages/$PID" "${D[@]}")" = 200 ] || fail "page broke after template delete"
-
-# VNPAY settings: secret is write-only
-req -X PUT "$P/settings/vnpay" "${A[@]}" -d '{"tmnCode":""}' >/dev/null
-[ "$(req -X PUT "$P/settings/vnpay" "${A[@]}" -d '{"tmnCode":"T1"}')" = 400 ] || fail "vnpay without secret"
-[ "$(req -X PUT "$P/settings/vnpay" "${A[@]}" -d '{"tmnCode":"T1","hashSecret":"S1","payUrl":"http://x"}')" = 400 ] || fail "http payUrl accepted"
-[ "$(req -X PUT "$P/settings/vnpay" "${A[@]}" -d '{"tmnCode":"T1","hashSecret":"S1"}')" = 200 ] || fail "save vnpay $(body)"
-[ "$(body | jq -r '[.tmnCode,.hashSecretSet]|join(",")')" = "T1,true" ] && ! grep -q S1 $F || fail "secret leaked $(body)"
-[ "$(req -X PUT "$P/settings/vnpay" "${A[@]}" -d '{"tmnCode":"T2"}')" = 200 ] && [ "$(body | jq -r .tmnCode)" = T2 ] || fail "keep secret $(body)"
-[ "$(req "$S/payment-methods")" = 200 ] && [ "$(body | jq .vnpayAvailable)" = true ] || fail "payment methods $(body)"
-[ "$(req -X PUT "$P/settings/vnpay" "${A[@]}" -d '{"tmnCode":""}')" = 200 ] && [ "$(body | jq -r .hashSecretSet)" = false ] || fail "clear vnpay $(body)"
 
 rm -f $F
 echo "OK smoke-platform"

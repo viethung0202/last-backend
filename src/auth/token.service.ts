@@ -7,7 +7,7 @@ export type AuthUser = {
   name: string;
 };
 
-export type TokenKind = 'merchant' | 'customer';
+export type TokenKind = 'merchant';
 
 type TokenPayload = {
   sub: string;
@@ -32,8 +32,6 @@ function base64url(input: string | Buffer) {
 export class TokenService {
   private readonly secret = process.env.JWT_SECRET ?? 'dev-secret-change-me';
 
-  // kind 'customer' = storefront shopper: signed with a different key, so a shopper token is
-  // never accepted where a merchant token is expected (and the other way round)
   // pv = password version: changing the password (reset link) ends every session issued before it,
   // checked by assertCurrent() wherever the account row is loaded anyway.
   sign(user: Signable, kind: TokenKind = 'merchant') {
@@ -93,7 +91,7 @@ export class TokenService {
   }
 
   private signature(value: string, kind: TokenKind) {
-    const key = kind === 'customer' ? `${this.secret}:customer` : this.secret;
-    return base64url(createHmac('sha256', key).update(value).digest());
+    void kind;
+    return base64url(createHmac('sha256', this.secret).update(value).digest());
   }
 }

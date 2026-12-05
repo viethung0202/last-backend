@@ -1,4 +1,5 @@
-// Shopper journey against NGINX: home page -> product list -> product detail; 1 in 10 iterations places a COD order.
+// Shopper journey against NGINX: home page -> product list -> product detail.
+// (results.jsonl from 2026-11-30 also placed a COD order in 1 of 10 iterations; checkout was removed since.)
 // docker run --rm --network host -v $PWD/test/load:/load grafana/k6 run -e VUS=100 -e DURATION=60s /load/shop.js
 import http from 'k6/http'
 import { check, sleep } from 'k6'
@@ -18,11 +19,6 @@ export default function () {
   check(http.get(`${S}/site/home`, { tags: { name: 'home' } }), { home: (r) => r.status === 200 })
   check(http.get(`${S}/products`, { tags: { name: 'list' } }), { list: (r) => r.status === 200 })
   check(http.get(`${S}/products/${p.id}`, { tags: { name: 'detail' } }), { detail: (r) => r.status === 200 })
-  if (Math.random() < Number(__ENV.ORDER_RATE ?? 0.1)) {
-    const body = JSON.stringify({ guestEmail: 'k6@t.test', guestName: 'K6', shippingPhone: '0901234567', shippingAddress: '1 Le Loi, Ben Thanh, Ho Chi Minh', items: [{ variantId: p.variant, quantity: 1 }] })
-    const r = http.post(`${S}/orders`, body, { headers: { 'content-type': 'application/json' }, tags: { name: 'order' } })
-    check(r, { order: (r) => r.status === 201 })
-  }
   sleep(Number(__ENV.THINK || 0.1))
 }
 

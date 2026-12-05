@@ -20,7 +20,6 @@ import { Prisma } from '@prisma/client';
 import { MerchantAuthGuard } from '../auth/merchant-auth.guard';
 import { AiService } from '../ai/ai.service';
 import { PageService } from '../page/page.service';
-import { VnpayConfig } from '../payment/vnpay';
 import { PrismaService } from '../prisma/prisma.service';
 
 // ponytail: platform admins are listed in env PLATFORM_ADMIN_EMAILS (comma-separated);
@@ -60,14 +59,14 @@ export class PlatformController {
 
   @Get('stats')
   async stats() {
-    const [stores, suspended, merchants, orders, templates] = await Promise.all([
+    const [stores, suspended, merchants, pages, templates] = await Promise.all([
       this.prisma.store.count(),
       this.prisma.store.count({ where: { status: 'SUSPENDED' } }),
       this.prisma.user.count(),
-      this.prisma.order.count({ where: { status: { not: 'DRAFT' } } }),
+      this.prisma.page.count(),
       this.prisma.template.count(),
     ]);
-    return { stores, suspended, merchants, orders, templates };
+    return { stores, suspended, merchants, pages, templates };
   }
 
   @Get('stores')
@@ -79,14 +78,14 @@ export class PlatformController {
       take: 200,
       include: {
         members: { where: { role: 'OWNER' }, include: { user: { select: { email: true, name: true } } } },
-        _count: { select: { products: true, orders: true } },
+        _count: { select: { products: true, pages: true } },
       },
     });
     return stores.map(({ members, _count, theme: _theme, ...store }) => ({
       ...store,
       owners: members.map((m) => m.user),
       productCount: _count.products,
-      orderCount: _count.orders,
+      pageCount: _count.pages,
     }));
   }
 
@@ -151,36 +150,6 @@ export class PlatformController {
     await this.template(id);
     await this.prisma.template.delete({ where: { id } });
     return { id };
-  }
-
-  @Get('settings/vnpay')
-  async vnpay() {
-    const row = await this.prisma.platformSetting.findUnique({ where: { key: 'vnpay' } });
-    const v = (row?.value ?? {}) as Partial<VnpayConfig>;
-    return {
-      tmnCode: v.tmnCode ?? '',
-      payUrl: v.payUrl ?? '',
-      hashSecretSet: !!v.hashSecret,
-      envFallback: !v.tmnCode && !!process.env.VNPAY_TMN_CODE,
-    };
-  }
-
-  // hashSecret is write-only: leave it empty to keep the stored one. Empty tmnCode clears the config (env fallback).
-  @Put('settings/vnpay')
-  async setVnpay(@Body() body: { tmnCode?: string; hashSecret?: string; payUrl?: string }) {
-    const tmnCode = body.tmnCode?.trim() ?? '';
-    if (!tmnCode) {
-      await this.prisma.platformSetting.deleteMany({ where: { key: 'vnpay' } });
-      return this.vnpay();
-    }
-    const row = await this.prisma.platformSetting.findUnique({ where: { key: 'vnpay' } });
-    const hashSecret = body.hashSecret?.trim() || (row?.value as Partial<VnpayConfig> | undefined)?.hashSecret;
-    if (!hashSecret) throw new BadRequestException('hashSecret is required');
-    const payUrl = body.payUrl?.trim() || '';
-    if (payUrl && !/^https:\/\//.test(payUrl)) throw new BadRequestException('payUrl must be https');
-    const value = { tmnCode, hashSecret, ...(payUrl ? { payUrl } : {}) };
-    await this.prisma.platformSetting.upsert({ where: { key: 'vnpay' }, create: { key: 'vnpay', value }, update: { value } });
-    return this.vnpay();
   }
 
   private templateData(body: TemplateInput, requireAll: boolean): Prisma.TemplateUpdateInput {

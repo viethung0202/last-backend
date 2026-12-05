@@ -7,11 +7,13 @@ import { CurrentStore } from '../store/current-store.decorator';
 import { TenantGuard } from '../store/tenant.guard';
 import { parseType, toKey } from './custom-fields';
 
-// Custom fields (Shopify "metafield definitions") for products, collections or customers.
-// Values live in Product/Collection/Customer.metafields as { key: value }.
+// Custom fields (Shopify "metafield definitions") for products or collections.
+// Values live in Product/Collection.metafields as { key: value }.
+// ponytail: the enum still has CUSTOMER (table kept); customers are out of scope, so it is not accepted
+const OWNERS: MetafieldOwner[] = ['PRODUCT', 'COLLECTION'];
 const parseOwner = (raw?: string) => {
   const owner = (raw ?? 'PRODUCT').toUpperCase() as MetafieldOwner;
-  if (!Object.values(MetafieldOwner).includes(owner)) throw new BadRequestException('owner must be PRODUCT, COLLECTION or CUSTOMER');
+  if (!OWNERS.includes(owner)) throw new BadRequestException('owner must be PRODUCT or COLLECTION');
   return owner;
 };
 
@@ -22,7 +24,6 @@ export class MetafieldController {
 
   // public: the storefront needs the names to label values
   @Get()
-  // ponytail: CUSTOMER definitions (names only, never values) are public too
   findAll(@CurrentStore() store: { id: string }, @Query('owner') owner?: string) {
     return this.prisma.metafieldDefinition.findMany({ where: { storeId: store.id, owner: parseOwner(owner) }, orderBy: { createdAt: 'asc' } });
   }

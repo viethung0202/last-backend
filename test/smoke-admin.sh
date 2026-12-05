@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# HTTP smoke test for merchant admin APIs (my stores, settings, domains, staff,
-# customers, dashboard, collections). Needs a running API and jq.
+# HTTP smoke test for merchant admin APIs (tenancy, my stores, settings, domains, staff, collections,
+# custom data). Needs a running API and jq.
 # Domain verification: starts test/mock-dns.js on 4995, so the API must run with DNS_SERVER=127.0.0.1:4995.
 # Usage: API=http://localhost:3000 bash test/smoke-admin.sh
 set -euo pipefail
@@ -21,7 +21,17 @@ OWNER=$(reg owner .token); STAFF=$(reg staff .token); STAFF_ID=$(curl -sf "$API/
 own=(-H "authorization: Bearer $OWNER"); stf=(-H "authorization: Bearer $STAFF")
 
 slug="adm$RUN"; S="$API/stores/$slug"
-req "$API/stores" "${own[@]}" "${json[@]}" -d "{\"name\":\"Adm\",\"slug\":\"$slug\"}" >/dev/null
+[ "$(req "$API/stores" "${own[@]}" "${json[@]}" -d "{\"name\":\"Adm\",\"slug\":\"$slug\",\"currency\":\"usd\"}")" = 201 ] || fail "create store $(body)"
+[ "$(body | jq -r .currency)" = USD ] || fail "currency"
+host=$(body | jq -r '.domains[0].hostname'); [[ "$host" == "$slug."* ]] || fail "primary domain: $host"
+[ "$(req "$API/stores" "${own[@]}" "${json[@]}" -d '{"name":"x","slug":"admin"}')" = 400 ] || fail "reserved slug"
+[ "$(req "$API/stores" "${own[@]}" "${json[@]}" -d "{\"name\":\"x\",\"slug\":\"$slug\"}")" = 409 ] || fail "duplicate slug"
+[ "$(req "$API/stores/by-host/$host")" = 200 ] && [ "$(body | jq -r .slug)" = "$slug" ] || fail "by-host"
+[ "$(req "$API/stores/by-host/nope.example.com")" = 404 ] || fail "by-host 404"
+# tenancy: prices keep their decimals; only members (with a token) write
+[ "$(req "$S/products" "${own[@]}" "${json[@]}" -d '{"name":"Bad","price":"1.999"}')" = 400 ] || fail "3-decimal price accepted"
+[ "$(req "$S/products" "${stf[@]}" "${json[@]}" -d '{"name":"Hack","price":1}')" = 403 ] || fail "non-member allowed"
+[ "$(req "$S/products" "${json[@]}" -d '{"name":"Anon","price":1}')" = 401 ] || fail "anon allowed"
 [ "$(req "$API/stores" "${own[@]}")" = 200 ] && [ "$(body | jq -r ".[] | select(.slug==\"$slug\") | .role")" = OWNER ] || fail "my stores"
 
 # staff
@@ -75,29 +85,14 @@ old=$(req "$S/domains" "${stf[@]}" >/dev/null; body | jq -r ".[] | select(.id!=\
 cid=$(body | jq -r .id)
 [ "$(req "$S/collections" "${stf[@]}" "${json[@]}" -d '{"name":"Summer"}')" = 409 ] || fail "duplicate collection slug -> $(body)"
 [ "$(req -X PATCH "$S/collections/$cid" "${stf[@]}" "${json[@]}" -d '{"name":"Hot"}')" = 200 ] || fail "rename collection"
-req "$S/products" "${stf[@]}" "${json[@]}" -d "{\"name\":\"Tee\",\"price\":10,\"stock\":3,\"status\":\"ACTIVE\",\"collectionIds\":[\"$cid\"]}" >/dev/null
-variant=$(body | jq -r '.variants[0].id')
+[ "$(req "$S/products" "${stf[@]}" "${json[@]}" -d "{\"name\":\"Tee\",\"price\":\"19.99\",\"stock\":3,\"status\":\"ACTIVE\",\"collectionIds\":[\"$cid\"]}")" = 201 ] || fail "create product $(body)"
+[ "$(body | jq -r '.variants[0].price')" = 19.99 ] || fail "price roundtrip"
 [ "$(req -X DELETE "$S/collections/$cid" "${stf[@]}")" = 200 ] || fail "delete collection"
 [ "$(req "$S/products")" = 200 ] && [ "$(body | jq '.[0].collections | length')" = 0 ] || fail "product kept, unlinked"
 
-# customers from checkout
-order() { req "$S/orders" "${json[@]}" -d "{\"guestEmail\":\"$1\",\"guestName\":\"Lan\",\"shippingPhone\":\"0901234567\",\"shippingAddress\":\"1 Le Loi, Ben Thanh\",\"items\":[{\"variantId\":\"$variant\",\"quantity\":1}]}"; }
-[ "$(order Lan@x.com)" = 201 ] && [ "$(order lan@x.com)" = 201 ] || fail "orders $(body)"
-[ "$(req "$S/customers" "${stf[@]}")" = 200 ] || fail "list customers"
-[ "$(body | jq -r '.[0] | "\(.email) \(.orderCount) \(.totalSpent)"')" = "lan@x.com 2 20" ] || fail "customer stats $(body)"
-[ "$(body | jq -r '.[0] | has("passwordHash")')" = false ] || fail "passwordHash leaked"
-cus=$(body | jq -r '.[0].id')
-[ "$(req "$S/customers/$cus" "${stf[@]}")" = 200 ] && [ "$(body | jq '.orders | length')" = 2 ] || fail "customer detail"
-[ "$(req "$S/customers")" = 401 ] || fail "anon customers"
-
-# dashboard
-[ "$(req "$S/dashboard" "${stf[@]}")" = 200 ] || fail "dashboard"
-[ "$(body | jq -c '[.products,.activeProducts,.orders,.pendingOrders,.customers,.revenue,(.lowStock|length),(.recentOrders|length)]')" = '[1,1,2,2,1,"0",1,2]' ] \
-  || fail "dashboard numbers $(body | jq -c '[.products,.activeProducts,.orders,.pendingOrders,.customers,.revenue,(.lowStock|length),(.recentOrders|length)]')"
-
 # owner removes staff -> staff loses access
 [ "$(req -X DELETE "$S/members/$STAFF_ID" "${own[@]}")" = 200 ] || fail "remove staff"
-[ "$(req "$S/dashboard" "${stf[@]}")" = 403 ] || fail "removed staff still has access"
+[ "$(req "$S/domains" "${stf[@]}")" = 403 ] || fail "removed staff still has access"
 
 # custom data: product metafields (IMAGE type) + metaobjects, and the page-builder blocks that show them
 [ "$(req "$S/metafields" "${own[@]}" "${json[@]}" -d '{"name":"Ảnh chi tiết","type":"image"}')" = 201 ] && [ "$(body | jq -r .key)" = anh_chi_tiet ] || fail "image metafield $(body)"
@@ -113,31 +108,18 @@ eid=$(body | jq -r .id)
 [ "$(req -X PUT "$S/metaobjects/$mid/entries/$eid" "${own[@]}" "${json[@]}" -d '{"values":{"ten":"Bình"}}')" = 200 ] || fail "edit entry $(body)"
 [ "$(req "$S/metaobjects")" = 200 ] && [ "$(body | jq -r '.[0].entries[0].values.ten')" = Bình ] || fail "public metaobjects $(body)"
 [ "$(req "$S/pages" "${own[@]}" "${json[@]}" -d '{"title":"Team","data":{"content":[{"type":"Metaobjects","props":{"definition":"thanh_vien"}},{"type":"ProductMetafields","props":{"product":"x"}},{"type":"ProductMain","props":{}}]}}')" = 201 ] || fail "custom data blocks $(body)"
-# collection + customer metafields, METAOBJECT reference fields
+# collection metafields, METAOBJECT reference fields
 [ "$(req "$S/metafields" "${own[@]}" "${json[@]}" -d '{"name":"Phụ trách","type":"METAOBJECT","owner":"COLLECTION"}')" = 400 ] || fail "reference without target"
 [ "$(req "$S/metafields" "${own[@]}" "${json[@]}" -d '{"name":"Phụ trách","type":"METAOBJECT","owner":"COLLECTION","refType":"thanh_vien"}')" = 201 ] && [ "$(body | jq -r .refType)" = thanh_vien ] || fail "reference field $(body)"
-[ "$(req "$S/metafields" "${own[@]}" "${json[@]}" -d '{"name":"Ghi chú","owner":"CUSTOMER"}')" = 201 ] || fail "customer field $(body)"
-[ "$(req "$S/metafields" "${own[@]}" "${json[@]}" -d '{"name":"Ghi chú","owner":"CUSTOMER"}')" = 409 ] || fail "duplicate customer field"
+[ "$(req "$S/metafields" "${own[@]}" "${json[@]}" -d '{"name":"Ghi chú","owner":"CUSTOMER"}')" = 400 ] || fail "customer field accepted"
+[ "$(req "$S/metafields" "${own[@]}" "${json[@]}" -d '{"name":"Anh chi tiet","type":"image"}')" = 409 ] || fail "duplicate product field"
 [ "$(req "$S/metafields?owner=COLLECTION")" = 200 ] && [ "$(body | jq -r '.[0].key')" = phu_trach ] && [ "$(req "$S/metafields" >/dev/null; body | jq -r 'map(.owner) | unique | join(",")')" = PRODUCT ] || fail "metafields by owner $(body)"
 [ "$(req "$S/collections" "${own[@]}" "${json[@]}" -d '{"name":"Team picks"}')" = 201 ] && col=$(body | jq -r .id) || fail "collection for fields"
 [ "$(req -X PATCH "$S/collections/$col" "${own[@]}" "${json[@]}" -d '{"metafields":{"phu_trach":"nope"}}')" = 400 ] || fail "dangling reference accepted"
-[ "$(req -X PATCH "$S/collections/$col" "${own[@]}" "${json[@]}" -d '{"metafields":{"ghi_chu":"x"}}')" = 400 ] || fail "customer field on collection"
+[ "$(req -X PATCH "$S/collections/$col" "${own[@]}" "${json[@]}" -d '{"metafields":{"anh_chi_tiet":"https://x.test/a.jpg"}}')" = 400 ] || fail "product field on collection"
 [ "$(req -X PATCH "$S/collections/$col" "${own[@]}" "${json[@]}" -d "{\"metafields\":{\"phu_trach\":\"$eid\"}}")" = 200 ] || fail "collection reference $(body)"
 [ "$(req "$S/collections" >/dev/null; body | jq -r ".[] | select(.id==\"$col\") | .metafields.phu_trach")" = "$eid" ] || fail "public collection metafields"
-[ "$(req -X PATCH "$S/customers/$cus" "${own[@]}" "${json[@]}" -d '{"metafields":{"ghi_chu":"Khách quen"}}')" = 200 ] && [ "$(body | jq -r .metafields.ghi_chu)" = "Khách quen" ] || fail "customer metafield $(body)"
 [ "$(req "$S/pages" "${own[@]}" "${json[@]}" -d '{"title":"Col","data":{"content":[{"type":"CollectionMetafields","props":{"collection":"team-picks"}},{"type":"CollectionMain","props":{}}]}}')" = 201 ] || fail "collection metafields block $(body)"
 [ "$(req -X DELETE "$S/metaobjects/$mid" "${own[@]}")" = 200 ] && [ "$(req "$S/metaobjects" >/dev/null; body | jq length)" = 0 ] || fail "delete metaobject (entries cascade)"
-
-# demo app with its own backend: Product Reviews (only for stores that installed it)
-pid=$(req "$S/products" >/dev/null; body | jq -r '.[0].id'); R="$API/app-api/reviews/$slug/$pid"
-[ "$(req "$R")" = 404 ] || fail "reviews before install"
-[ "$(req -X POST "$S/apps/app_demo_reviews" "${own[@]}")" = 201 ] || fail "install reviews $(body)"
-[ "$(req "$R")" = 200 ] && [ "$(body | jq -c '[.count,.average]')" = '[0,null]' ] || fail "empty reviews $(body)"
-[ "$(req "$R" "${json[@]}" -d '{"name":"An","rating":6,"body":"Great"}')" = 400 ] || fail "rating 6 accepted"
-[ "$(req "$R" "${json[@]}" -d '{"name":"An","rating":5,"body":"<b>Great</b> coffee"}')" = 201 ] || fail "post review $(body)"
-[ "$(req "$R" "${json[@]}" -d '{"name":"Binh","rating":4,"body":"Good"}')" = 201 ] || fail "second review"
-[ "$(req "$R")" = 200 ] && [ "$(body | jq -c '[.count,.average,.reviews[1].body]')" = '[2,4.5,"<b>Great</b> coffee"]' ] || fail "review stats $(body)"
-[ "$(req "$API/app-api/reviews/$slug/nope")" = 404 ] || fail "unknown product"
-req -X DELETE "$S/apps/app_demo_reviews" "${own[@]}" >/dev/null
 
 echo "admin smoke OK"

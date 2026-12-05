@@ -45,6 +45,7 @@ model Store {
   paymentMethods        StorePaymentMethod[]
   discounts             Discount[]
   pages                 Page[]
+  savedBlocks           SavedBlock[]
   aiJobs                AiJob[]
   ghn                   StoreGhn?
   metafieldDefinitions  MetafieldDefinition[]
@@ -248,6 +249,8 @@ model Product {
   weight         Int           @default(500)
   // custom fields (Shopify metafields): { key: value } for this store's MetafieldDefinitions
   metafields     Json          @default("{}")
+  // 3D model (.glb/.gltf, https) shown with <model-viewer> + AR on the product page
+  modelUrl       String?
   createdAt      DateTime      @default(now())
 
   images      ProductImage[]
@@ -515,6 +518,19 @@ model Page {
   @@index([storeId])
 }
 
+// A block the merchant saved from the page editor to reuse on other pages (Gutenberg "my patterns").
+// data = one section { type, props }, checked like a page section.
+model SavedBlock {
+  id        String   @id @default(cuid())
+  storeId   String
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  name      String
+  data      Json
+  createdAt DateTime @default(now())
+
+  @@index([storeId])
+}
+
 model PageVersion {
   id        String   @id @default(cuid())
   pageId    String
@@ -574,6 +590,8 @@ model AiJob {
   templateName String?
   // set when the editor asks for one section ("Rewrite with AI"); those jobs stay out of the page job list
   section      String?
+  // assistant jobs (section = ProductDescription | PageEdit): what the editor sent along with the brief
+  input        Json?
   status       AiJobStatus @default(PENDING)
   result       Json?
   error        String?

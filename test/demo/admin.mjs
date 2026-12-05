@@ -1,5 +1,4 @@
-// Demo part 3: merchant sees the orders (VNPAY PAID, COD PENDING), ships the paid one; platform admin suspends the store
-// (storefront closed) and reactivates it.
+// Demo part 2: the platform admin suspends the store (storefront closed) and reactivates it.
 import { createRequire } from 'module'
 import fs from 'fs'
 const require = createRequire(process.env.PLAYWRIGHT_DIR ?? '/home/lit/.npm/_npx/e41f203b7505f1fb/node_modules/')
@@ -47,31 +46,6 @@ async function login(email) {
   }
 }
 
-await step('Merchant đăng nhập, xem 2 đơn', async () => {
-  await login(state.email)
-  await p.getByText('Mộc Coffee').first().click()
-  await p.getByRole('link', { name: 'Orders' }).waitFor()
-  await p.goto(ADMIN + '#/orders')
-  await p.getByText('VNPAY · SUCCEEDED').waitFor({ timeout: 10000 })
-  await p.getByText('COD · PENDING').first().waitFor()
-})
-await step('Đơn VNPAY: giao hàng -> SHIPPED', async () => {
-  const card = p.locator('.order-card', { hasText: 'VNPAY · SUCCEEDED' })
-  await card.getByRole('button', { name: 'Items' }).click()
-  await card.getByText('Ship to:').waitFor()
-  const ghn = card.getByRole('button', { name: 'Create GHN shipment' })
-  if (await ghn.isVisible()) { // store ships with GHN: book the parcel on GHN's test environment
-    await ghn.click()
-    await card.getByText(/GHN \S+ · ready.to.pick/).waitFor({ timeout: 20000 })
-    await card.getByRole('button', { name: 'Sync status' }).click()
-    await p.getByText(/GHN status: /).waitFor({ timeout: 15000 })
-    return
-  }
-  await card.getByLabel('Carrier').selectOption('GHN')
-  await card.getByPlaceholder('Tracking code').fill('GHNDEMO123')
-  await card.getByRole('button', { name: 'Mark shipped' }).click()
-  await p.waitForFunction(() => [...document.querySelectorAll('.order-card select')].some((s) => s.value === 'SHIPPED'))
-})
 await step('Platform admin khoá store', async () => {
   await login('admin@hula.test')
   await p.goto(ADMIN + '#/platform/stores')
@@ -85,7 +59,7 @@ await step('Storefront báo tạm đóng cửa', async () => {
   const shop = await b.newPage()
   await shop.goto(SHOP)
   await shop.getByText('This store is temporarily closed').waitFor({ timeout: 10000 })
-  await shop.screenshot({ path: `${OUT}/a04-closed.png` })
+  await shop.screenshot({ path: `${OUT}/a02-closed.png` })
   await shop.close()
 })
 await step('Mở lại store', async () => {

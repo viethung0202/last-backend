@@ -2,12 +2,9 @@ import { BadRequestException, ServiceUnavailableException } from '@nestjs/common
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
 
 // "Sign in with Google" (OpenID Connect authorization-code flow) without an SDK.
-// Every store shares ONE redirect URI on the API (stores live on many domains, Google allows no wildcards):
-// storefront -> GET /stores/:slug/account/google/start -> Google -> GET /auth/google/callback -> back to the store.
-// The merchant admin uses the same redirect URI: GET /auth/google/start -> Google -> callback -> back to ADMIN_URL.
+// Merchant admin: GET /auth/google/start -> Google -> GET /auth/google/callback -> back to ADMIN_URL.
 export type GoogleProfile = { sub: string; email: string; name: string };
-// store = a storefront shopper signing in to that store; admin = a merchant signing in to the admin
-type State = { store?: string; admin?: boolean; nonce: string; exp: number };
+type State = { nonce: string; exp: number };
 
 export const STATE_COOKIE = 'hula_g_state';
 export const stateCookie = () => ({ httpOnly: true, sameSite: 'lax' as const, secure: (process.env.PUBLIC_API_URL ?? '').startsWith('https://'), maxAge: 600_000, path: '/auth/google' });
@@ -26,12 +23,12 @@ export const googleEnabled = () => Boolean(process.env.GOOGLE_CLIENT_ID && proce
 const key = () => `${process.env.JWT_SECRET ?? 'dev-secret-change-me'}:google-state`;
 const mac = (body: string) => createHmac('sha256', key()).update(body).digest('base64url');
 
-// state = signed {store, nonce}; the nonce is also put in a cookie on the API domain, so a callback
+// state = signed {nonce}; the nonce is also put in a cookie on the API domain, so a callback
 // only completes in the browser that started it (no login CSRF).
-export function startUrl(target: { store: string } | { admin: true }) {
+export function startUrl() {
   const { id, redirectUri } = config();
   const nonce = randomBytes(16).toString('base64url');
-  const body = Buffer.from(JSON.stringify({ ...target, nonce, exp: Math.floor(Date.now() / 1000) + 600 } satisfies State)).toString('base64url');
+  const body = Buffer.from(JSON.stringify({ nonce, exp: Math.floor(Date.now() / 1000) + 600 } satisfies State)).toString('base64url');
   const params = new URLSearchParams({
     client_id: id,
     redirect_uri: redirectUri,
@@ -58,7 +55,7 @@ export function readState(state: unknown, cookieNonce: string | undefined): Stat
 
 // The ID token comes straight from Google's token endpoint over TLS, so per OpenID Connect its
 // signature check may be skipped; the claims are still checked.
-// GOOGLE_TOKEN_URL overrides the endpoint for tests (a local mock), like GHN_API_URL.
+// GOOGLE_TOKEN_URL overrides the endpoint for tests (a local mock).
 export async function profileFromCode(code: unknown): Promise<GoogleProfile> {
   if (typeof code !== 'string' || !code) throw new BadRequestException('Google sign-in was cancelled');
   const { id, secret, redirectUri } = config();

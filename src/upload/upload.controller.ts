@@ -1,4 +1,4 @@
-import { Controller, Param, Post, ServiceUnavailableException, UseGuards } from '@nestjs/common';
+import { Body, Controller, Param, Post, ServiceUnavailableException, UseGuards } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { MerchantAuthGuard } from '../auth/merchant-auth.guard';
 import { StoreMemberGuard } from '../auth/store-member.guard';
@@ -19,11 +19,17 @@ export function signUpload(params: Record<string, string | number>, secret: stri
 @UseGuards(TenantGuard, MerchantAuthGuard, StoreMemberGuard)
 export class UploadController {
   @Post('sign')
-  sign(@Param('storeSlug') storeSlug: string) {
+  sign(@Param('storeSlug') storeSlug: string, @Body() body?: { kind?: string }) {
     const m = /^cloudinary:\/\/([^:]+):([^@]+)@(.+)$/.exec(process.env.CLOUDINARY_URL ?? '');
     if (!m) throw new ServiceUnavailableException('Image upload is not configured (CLOUDINARY_URL)');
     const [, apiKey, secret, cloud] = m;
-    const params = { allowed_formats: 'jpg,jpeg,png,webp,gif,avif', folder: `hula/${storeSlug}`, timestamp: Math.floor(Date.now() / 1000) };
-    return { url: `https://api.cloudinary.com/v1_1/${cloud}/image/upload`, fields: { ...params, api_key: apiKey, signature: signUpload(params, secret) } };
+    const timestamp = Math.floor(Date.now() / 1000);
+    // 3D models (.glb) are "raw" files on Cloudinary; the product/page only accepts URLs ending in .glb/.gltf
+    const model = body?.kind === 'model';
+    const params: Record<string, string | number> = model
+      ? { folder: `hula/${storeSlug}/models`, timestamp }
+      : { allowed_formats: 'jpg,jpeg,png,webp,gif,avif', folder: `hula/${storeSlug}`, timestamp };
+    const type = model ? 'raw' : 'image';
+    return { url: `https://api.cloudinary.com/v1_1/${cloud}/${type}/upload`, fields: { ...params, api_key: apiKey, signature: signUpload(params, secret) } };
   }
 }

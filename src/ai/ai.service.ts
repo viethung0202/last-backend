@@ -2,8 +2,11 @@ import { BadRequestException, HttpException, HttpStatus, Injectable, ServiceUnav
 import { AiJobStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
-export type AiRequest = { brief?: unknown; images?: { hero?: unknown; story?: unknown }; section?: unknown };
+export type AiRequest = { brief?: unknown; images?: { hero?: unknown; story?: unknown }; section?: unknown; input?: unknown };
 const SECTIONS = ['Hero', 'Banner', 'RichText', 'ImageWithText', 'Card'];
+// assistant jobs: brief = the product name / the chat instruction, input = what the model needs besides it
+export const ASSIST = ['ProductDescription', 'PageEdit'];
+const MAX_INPUT = 30_000;
 
 const listed = { id: true, brief: true, status: true, error: true, createdAt: true, finishedAt: true } satisfies Prisma.AiJobSelect;
 
@@ -20,7 +23,10 @@ export class AiService {
   async create(storeId: string | null, input: AiRequest, templateName?: string) {
     if (!this.enabled()) throw new ServiceUnavailableException('AI generation is not configured');
     const brief = typeof input.brief === 'string' ? input.brief.trim() : '';
-    if (brief.length < 10 || brief.length > 2000) throw new BadRequestException('brief must be 10 to 2000 characters');
+    const assist = ASSIST.includes(input.section as string);
+    if (assist) {
+      if (brief.length < 2 || brief.length > 500) throw new BadRequestException('brief must be 2 to 500 characters');
+    } else if (brief.length < 10 || brief.length > 2000) throw new BadRequestException('brief must be 10 to 2000 characters');
     const images: Record<string, string> = {};
     for (const role of ['hero', 'story'] as const) {
       const url = input.images?.[role];
@@ -29,9 +35,28 @@ export class AiService {
       images[role] = url;
     }
     const section = input.section ?? null;
-    if (section !== null && !SECTIONS.includes(section as string)) throw new BadRequestException(`section must be one of ${SECTIONS.join(', ')}`);
+    if (section !== null && !SECTIONS.includes(section as string) && !assist) {
+      throw new BadRequestException(`section must be one of ${[...SECTIONS, ...ASSIST].join(', ')}`);
+    }
+    const extra = assist ? this.parseInput(section as string, input.input) : undefined;
     if (storeId) await this.assertQuota(storeId, section !== null);
-    return this.prisma.aiJob.create({ data: { storeId, brief, images, templateName, section: section as string | null }, select: listed });
+    return this.prisma.aiJob.create({ data: { storeId, brief, images, templateName, section: section as string | null, input: extra }, select: listed });
+  }
+
+  // Shape and size only: the ai-service validates again and the editor applies the answer through its own checks.
+  private parseInput(kind: string, raw: unknown): Prisma.InputJsonObject {
+    const input = (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}) as Record<string, unknown>;
+    if (JSON.stringify(input).length > MAX_INPUT) throw new BadRequestException('input is too large');
+    if (kind === 'PageEdit') {
+      const outline = Array.isArray(input.outline) ? input.outline : [];
+      if (outline.length > 60 || outline.some((b) => !b || typeof b !== 'object' || typeof (b as { type?: unknown }).type !== 'string')) {
+        throw new BadRequestException('input.outline must be a list of {type, props}');
+      }
+      return { outline: outline.map((b) => ({ type: String(b.type).slice(0, 80), props: b.props && typeof b.props === 'object' ? b.props : {} })) } as Prisma.InputJsonObject;
+    }
+    const texts = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 10).map((x: string) => x.slice(0, 80)) : []);
+    const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
+    return { collections: texts(input.collections), price: text(input.price, 40), hint: text(input.hint, 300) };
   }
 
   // Pages and single sections have separate daily quotas: a section costs a few seconds of model time, a page 20-40 s.

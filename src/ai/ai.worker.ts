@@ -2,6 +2,19 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { AiJobStatus, Prisma } from '@prisma/client';
 import { PageService } from '../page/page.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ASSIST } from './ai.service';
+
+type Job = { id: string; storeId: string | null; brief: string; images: Prisma.JsonValue; input: Prisma.JsonValue; templateName: string | null; section: string | null };
+
+// ai-service call with the shared key; ngrok's free plan may answer with a browser warning page, the header skips it
+function post(path: string, body: unknown) {
+  return fetch(`${process.env.AI_SERVICE_URL!.replace(/\/$/, '')}/${path}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'ngrok-skip-browser-warning': '1', ...(process.env.AI_SERVICE_TOKEN ? { 'x-api-key': process.env.AI_SERVICE_TOKEN } : {}) },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs()),
+  });
+}
 
 const timeoutMs = () => Number(process.env.AI_TIMEOUT_MS ?? 120_000);
 
@@ -62,7 +75,7 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
     return count ? job : null;
   }
 
-  private async run(job: { id: string; storeId: string | null; brief: string; images: Prisma.JsonValue; templateName: string | null; section: string | null }) {
+  private async run(job: Job) {
     try {
       const page = await this.generate(job);
       await this.prisma.$transaction(async (tx) => {
@@ -80,7 +93,8 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async generate(job: { storeId: string | null; brief: string; images: Prisma.JsonValue; section: string | null }) {
+  private async generate(job: Job): Promise<Prisma.InputJsonObject> {
+    if (job.section && ASSIST.includes(job.section)) return this.assist(job);
     // the model may only link to this store's collections, so send the real ones
     const collections = job.storeId
       ? await this.prisma.collection.findMany({ where: { storeId: job.storeId }, select: { slug: true, name: true }, orderBy: { name: 'asc' }, take: 30 })
@@ -93,18 +107,11 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
       // a section job (page editor "Rewrite / Create with AI") asks for that one section: a few seconds, not a page.
       // A Card has no model section of its own: its copy comes from an ImageWithText (the editor maps the props).
       const type = job.section === 'Card' ? 'ImageWithText' : job.section;
-      const post = (path: string) =>
-        fetch(`${process.env.AI_SERVICE_URL!.replace(/\/$/, '')}/${path}`, {
-          method: 'POST',
-          // ngrok's free plan may answer with a browser warning page instead of forwarding; this header skips it
-          headers: { 'content-type': 'application/json', 'ngrok-skip-browser-warning': '1', ...(process.env.AI_SERVICE_TOKEN ? { 'x-api-key': process.env.AI_SERVICE_TOKEN } : {}) },
-          body: JSON.stringify({ brief, collections, images: job.images ?? {}, ...(type ? { type } : {}) }),
-          signal: AbortSignal.timeout(timeoutMs()),
-        });
-      res = await post(type ? 'generate-section' : 'generate');
+      const body = { brief, collections, images: job.images ?? {}, ...(type ? { type } : {}) };
+      res = await post(type ? 'generate-section' : 'generate', body);
       // an older ai-service (e.g. a Colab still running an old ai.zip) has no /generate-section: write the whole page,
       // the page editor picks the section out of it (slower, same result)
-      if (type && res.status === 404) res = await post('generate');
+      if (type && res.status === 404) res = await post('generate', body);
     } catch (e) {
       this.log.warn(`AI service request failed: ${(e as Error).message} ${String((e as { cause?: unknown }).cause ?? '')}`);
       throw new Error('The AI service did not answer in time. Try again later.');
@@ -118,6 +125,34 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
     const page = this.pages.parseData(body.page) as unknown as { content: Array<{ type: string; props: Record<string, unknown> }> };
     if (job.storeId) await this.fillImages(job.storeId, page.content);
     return page as unknown as Prisma.InputJsonObject;
+  }
+
+  // Assistant jobs: a product description, or chat edit ops the page editor applies (and validates) itself.
+  private async assist(job: Job): Promise<Prisma.InputJsonObject> {
+    const input = (job.input ?? {}) as Record<string, unknown>;
+    const store = job.storeId ? await this.prisma.store.findUnique({ where: { id: job.storeId }, select: { name: true } }) : null;
+    const shop = store?.name ?? '';
+    const edit = job.section === 'PageEdit';
+    const collections = edit && job.storeId
+      ? await this.prisma.collection.findMany({ where: { storeId: job.storeId }, select: { slug: true, name: true }, orderBy: { name: 'asc' }, take: 30 })
+      : [];
+    let res: Response;
+    try {
+      res = edit
+        ? await post('edit-page', { instruction: job.brief, shop, outline: input.outline ?? [], collections })
+        : await post('describe', { name: job.brief, shop, collections: input.collections ?? [], price: input.price || null, hint: input.hint ?? '' });
+    } catch (e) {
+      this.log.warn(`AI service request failed: ${(e as Error).message}`);
+      throw new Error('The AI service did not answer in time. Try again later.');
+    }
+    const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!res.ok || !body) throw new Error(`The AI service answered HTTP ${res.status}`);
+    if (edit) {
+      if (!Array.isArray(body.ops)) throw new Error('The AI service sent no edits');
+      return { reply: String(body.reply ?? '').slice(0, 300), ops: body.ops.slice(0, 8), source: String(body.source ?? '') } as Prisma.InputJsonObject;
+    }
+    if (typeof body.text !== 'string' || !body.text.trim()) throw new Error('The AI service sent no description');
+    return { text: body.text.slice(0, 1200), source: String(body.source ?? '') };
   }
 
   // The model may not invent image URLs, so a brief without photos gives bare sections;

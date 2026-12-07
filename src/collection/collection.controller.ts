@@ -29,7 +29,7 @@ export class CollectionController {
   update(
     @CurrentStore() store: { id: string },
     @Param('collectionId') collectionId: string,
-    @Body() body: { name?: string; slug?: string; metafields?: unknown },
+    @Body() body: { name?: string; slug?: string; metafields?: unknown; productIds?: unknown },
   ) {
     return this.collections.update(store.id, collectionId, body);
   }

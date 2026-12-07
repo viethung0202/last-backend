@@ -2,7 +2,10 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Prisma } from '@prisma/client';
 import { APP_BLOCK_TYPE } from '../apps/app-blocks';
 import { PrismaService } from '../prisma/prisma.service';
-import { shareHtml, shareMeta } from './share';
+import { ogSize, shareHtml, shareMeta } from './share';
+
+const plain = (s: string) => s.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+const httpUrl = (url?: string) => (url && /^https?:\/\//i.test(url) ? ogSize(url) : '');
 
 // Must match the section registry in admin/src/builder/sections.tsx and storefront/src/builder/sections.tsx.
 export const SECTION_TYPES = [
@@ -162,11 +165,48 @@ export class PageService {
   async share(store: { id: string; slug: string; name: string }, slug: string, shareUrl: string) {
     if (slug === 'header' || slug === 'footer' || slug === 'product' || slug === 'collection') throw new NotFoundException('Page not published');
     const page = await this.published(store.id, slug);
+    const meta = shareMeta(page.data, slug === 'home' ? store.name : `${page.title} – ${store.name}`);
+    return shareHtml(meta, shareUrl, await this.storefront(store, slug === 'home' ? '' : `pages/${encodeURIComponent(slug)}`), store.name);
+  }
+
+  // same title/description as the storefront product page; only products on sale
+  async shareProduct(store: { id: string; slug: string; name: string }, productId: string, shareUrl: string) {
+    const product = await this.prisma.product.findFirst({
+      where: { id: productId, storeId: store.id, status: 'ACTIVE' },
+      select: { id: true, name: true, description: true, seoTitle: true, seoDescription: true, images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } } },
+    });
+    if (!product) throw new NotFoundException('Product not found');
+    const meta = {
+      title: product.seoTitle?.trim() || `${product.name} – ${store.name}`,
+      description: plain(product.seoDescription?.trim() || product.description || ''),
+      image: httpUrl(product.images[0]?.url),
+    };
+    return shareHtml(meta, shareUrl, await this.storefront(store, `products/${encodeURIComponent(product.id)}`), store.name);
+  }
+
+  // collection: its name, a few product names as the description, the first product photo
+  async shareCollection(store: { id: string; slug: string; name: string }, slug: string, shareUrl: string) {
+    const collection = await this.prisma.collection.findFirst({ where: { storeId: store.id, slug }, select: { name: true, slug: true } });
+    if (!collection) throw new NotFoundException('Collection not found');
+    const products = await this.prisma.product.findMany({
+      where: { storeId: store.id, status: 'ACTIVE', collections: { some: { collection: { slug, storeId: store.id } } } },
+      orderBy: { createdAt: 'desc' },
+      take: 4,
+      select: { name: true, images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } } },
+    });
+    const meta = {
+      title: `${collection.name} – ${store.name}`,
+      description: products.map((p) => p.name).join(', '),
+      image: httpUrl(products.find((p) => p.images[0])?.images[0].url),
+    };
+    return shareHtml(meta, shareUrl, await this.storefront(store, `collections/${encodeURIComponent(collection.slug)}`), store.name);
+  }
+
+  // storefront address of a path ('' = home), like the admin's storefrontUrl()
+  private async storefront(store: { id: string; slug: string }, path: string) {
     const domain = await this.prisma.storeDomain.findFirst({ where: { storeId: store.id, isPrimary: true }, select: { hostname: true } });
     const base = (process.env.STOREFRONT_URL_TEMPLATE || 'http://{host}:5175').replace('{host}', domain?.hostname ?? store.slug).replace(/\/$/, '');
-    const target = slug === 'home' ? `${base}/` : `${base}/#/pages/${encodeURIComponent(slug)}`;
-    const meta = shareMeta(page.data, slug === 'home' ? store.name : `${page.title} – ${store.name}`);
-    return shareHtml(meta, shareUrl, target, store.name);
+    return path ? `${base}/#/${path}` : `${base}/`;
   }
 
   // Shape check only; section props are rendered as text/escaped by React and URLs are

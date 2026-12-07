@@ -8,6 +8,10 @@ import { PageService } from './page.service';
 
 type Store = { id: string; slug: string; name: string };
 
+// the share page's own address (og:url): the API as browsers reach it + this path
+const shareUrl = (req: Request) =>
+  `${(process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '')}${req.originalUrl.split('?')[0]}`;
+
 @Controller('stores/:storeSlug/pages')
 @UseGuards(TenantGuard, MerchantAuthGuard, StoreMemberGuard)
 export class PageController {
@@ -61,11 +65,24 @@ export class SiteController {
   }
 
   // HTML for link previews (Facebook, Zalo): Open Graph tags, then a redirect to the storefront page
+  @Get('products/:productId/share')
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  @Header('Cache-Control', 'public, max-age=300')
+  shareProduct(@CurrentStore() store: Store, @Param('productId') id: string, @Req() req: Request) {
+    return this.pages.shareProduct(store, id, shareUrl(req));
+  }
+
+  @Get('collections/:collectionSlug/share')
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  @Header('Cache-Control', 'public, max-age=300')
+  shareCollection(@CurrentStore() store: Store, @Param('collectionSlug') slug: string, @Req() req: Request) {
+    return this.pages.shareCollection(store, slug, shareUrl(req));
+  }
+
   @Get(':pageSlug/share')
   @Header('Content-Type', 'text/html; charset=utf-8')
   @Header('Cache-Control', 'public, max-age=300')
   share(@CurrentStore() store: Store, @Param('pageSlug') slug: string, @Req() req: Request) {
-    const api = (process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
-    return this.pages.share(store, slug, `${api}${req.originalUrl.split('?')[0]}`);
+    return this.pages.share(store, slug, shareUrl(req));
   }
 }

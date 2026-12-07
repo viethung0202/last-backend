@@ -7,7 +7,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 const http = (v: unknown) => (typeof v === 'string' && /^https?:\/\//i.test(v) ? v : '');
 // Cloudinary: 1200x630 JPEG, the size and format every crawler accepts
-const ogSize = (url: string) =>
+export const ogSize = (url: string) =>
   url.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)/, '$1c_fill,g_auto,w_1200,h_630,f_jpg,q_auto/');
 
 type Section = { type?: string; props?: Record<string, unknown> };

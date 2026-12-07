@@ -37,13 +37,18 @@ export const SECTION_TYPES = [
   'SiteFooter',
   'Synced',
   'Map',
+  'Heading',
+  'Button',
+  'Image',
+  'Divider',
+  'Row',
 ] as const;
 // Nested blocks: which props of a section hold child sections, and which types may go there
 // (sections.tsx NESTED_TYPES; no Columns in Columns, so nesting stops at one level).
-const SLOTS: Record<string, string[]> = { Columns: ['items'] };
-const NESTED_TYPES = ['Card', 'RichText', 'Banner'];
+const SLOTS: Record<string, string[]> = { Columns: ['items'], Row: ['c1', 'c2', 'c3', 'c4'] };
+const NESTED_TYPES = ['Card', 'RichText', 'Banner', 'Heading', 'Button', 'Image', 'Divider', 'Spacer', 'Video'];
 
-const MAX_SECTIONS = 50;
+const MAX_SECTIONS = 120; // counts blocks inside Columns/Row too: a Row page is many small elements
 const MAX_BYTES = 200_000;
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 

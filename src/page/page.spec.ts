@@ -15,7 +15,7 @@ describe('PageService.parseData (nested blocks)', () => {
       [{ type: 'Columns', props: { items: [{ type: 'Columns', props: {} }] } }], // Columns in Columns
       [{ type: 'Columns', props: { items: [{ type: 'Hero', props: {} }] } }], // not a nested type
       [{ type: 'Columns', props: { items: 'x' } }],
-      [{ type: 'Columns', props: { items: Array(50).fill(card) } }], // nested blocks count toward the limit
+      [{ type: 'Columns', props: { items: Array(120).fill(card) } }], // nested blocks count toward the limit
     ];
     for (const content of bad) expect(() => svc.parseData({ content })).toThrow(BadRequestException);
   });

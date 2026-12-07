@@ -108,7 +108,8 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
       // A Card has no model section of its own: its copy comes from an ImageWithText (the editor maps the props).
       const type = job.section === 'Card' ? 'ImageWithText' : job.section;
       const body = { brief, collections, images: job.images ?? {}, ...(type ? { type } : {}) };
-      res = await post(type ? 'generate-section' : 'generate', body);
+      // a whole page streams its sections as they are written (an older ai-service ignores `stream`, answers JSON)
+      res = await post(type ? 'generate-section' : 'generate', type ? body : { ...body, stream: true });
       // an older ai-service (e.g. a Colab still running an old ai.zip) has no /generate-section: write the whole page,
       // the page editor picks the section out of it (slower, same result)
       if (type && res.status === 404) res = await post('generate', body);
@@ -116,7 +117,8 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
       this.log.warn(`AI service request failed: ${(e as Error).message} ${String((e as { cause?: unknown }).cause ?? '')}`);
       throw new Error('The AI service did not answer in time. Try again later.');
     }
-    const body = (await res.json().catch(() => null)) as { page?: unknown; detail?: { message?: string; errors?: string[] } | string } | null;
+    const streamed = res.ok && (res.headers.get('content-type') ?? '').includes('ndjson');
+    const body = (streamed ? await this.readStream(job, res) : await res.json().catch(() => null)) as { page?: unknown; detail?: { message?: string; errors?: string[] } | string } | null;
     if (!res.ok || !body?.page) {
       const detail = typeof body?.detail === 'object' ? body.detail : undefined;
       throw new Error(detail?.message ? `${detail.message}${detail.errors?.[0] ? `: ${detail.errors[0]}` : ''}` : `The AI service answered HTTP ${res.status}`);
@@ -136,23 +138,65 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
     const collections = edit && job.storeId
       ? await this.prisma.collection.findMany({ where: { storeId: job.storeId }, select: { slug: true, name: true }, orderBy: { name: 'asc' }, take: 30 })
       : [];
+    const rewrite = job.section === 'Rewrite';
     let res: Response;
     try {
-      res = edit
-        ? await post('edit-page', { instruction: job.brief, shop, outline: input.outline ?? [], collections })
-        : await post('describe', { name: job.brief, shop, collections: input.collections ?? [], price: input.price || null, hint: input.hint ?? '' });
+      res = rewrite
+        ? await post('rewrite', { action: input.action, fields: input.fields ?? {}, shop, context: input.context ?? '' })
+        : edit
+          ? await post('edit-page', { instruction: job.brief, shop, outline: input.outline ?? [], collections })
+          : await post('describe', { name: job.brief, shop, collections: input.collections ?? [], price: input.price || null, hint: input.hint ?? '' });
     } catch (e) {
       this.log.warn(`AI service request failed: ${(e as Error).message}`);
       throw new Error('The AI service did not answer in time. Try again later.');
     }
     const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
     if (!res.ok || !body) throw new Error(`The AI service answered HTTP ${res.status}`);
+    if (rewrite) {
+      // only the fields that were sent, as text: the editor merges them into the block
+      const sent = (input.fields ?? {}) as Record<string, unknown>;
+      const got = (body.fields && typeof body.fields === 'object' ? body.fields : {}) as Record<string, unknown>;
+      const fields = Object.fromEntries(Object.keys(sent).filter((k) => typeof got[k] === 'string').map((k) => [k, (got[k] as string).slice(0, 2000)]));
+      if (!Object.keys(fields).length) throw new Error('The AI service sent no text');
+      return { fields, source: String(body.source ?? '') };
+    }
     if (edit) {
       if (!Array.isArray(body.ops)) throw new Error('The AI service sent no edits');
       return { reply: String(body.reply ?? '').slice(0, 300), ops: body.ops.slice(0, 8), source: String(body.source ?? '') } as Prisma.InputJsonObject;
     }
     if (typeof body.text !== 'string' || !body.text.trim()) throw new Error('The AI service sent no description');
     return { text: body.text.slice(0, 1200), source: String(body.source ?? '') };
+  }
+
+  // NDJSON from /generate {stream: true}: every {"partial": [...]} goes into the job's result while it runs, so the
+  // admin can show the page being built; the last line is {"page"} or {"error"} (returned as the JSON body would be).
+  private async readStream(job: Job, res: Response): Promise<Record<string, unknown> | null> {
+    let last: Record<string, unknown> | null = null;
+    let buffer = '';
+    const handle = async (line: string) => {
+      if (!line.trim()) return;
+      const event = JSON.parse(line) as Record<string, unknown>;
+      if (!Array.isArray(event.partial)) {
+        last = event.error ? { detail: event.error } : event;
+        return;
+      }
+      try {
+        // the same checks as the final page; a partial that fails them is just not shown
+        const page = this.pages.parseData({ root: { props: {} }, content: event.partial }) as unknown as { content: Array<{ type: string; props: Record<string, unknown> }> };
+        if (job.storeId) await this.fillImages(job.storeId, page.content);
+        await this.prisma.aiJob.updateMany({ where: { id: job.id, status: AiJobStatus.RUNNING }, data: { result: { partial: true, content: page.content } as unknown as Prisma.InputJsonObject } });
+      } catch {
+        return;
+      }
+    };
+    for await (const chunk of res.body!.pipeThrough(new TextDecoderStream())) {
+      buffer += chunk;
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      for (const line of lines) await handle(line);
+    }
+    await handle(buffer);
+    return last;
   }
 
   // The model may not invent image URLs, so a brief without photos gives bare sections;

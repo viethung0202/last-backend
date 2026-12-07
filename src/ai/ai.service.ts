@@ -5,7 +5,8 @@ import { PrismaService } from '../prisma/prisma.service';
 export type AiRequest = { brief?: unknown; images?: { hero?: unknown; story?: unknown }; section?: unknown; input?: unknown };
 const SECTIONS = ['Hero', 'Banner', 'RichText', 'ImageWithText', 'Card'];
 // assistant jobs: brief = the product name / the chat instruction, input = what the model needs besides it
-export const ASSIST = ['ProductDescription', 'PageEdit'];
+export const ASSIST = ['ProductDescription', 'PageEdit', 'Rewrite'];
+const REWRITE_ACTIONS = ['shorter', 'formal', 'warm', 'english', 'personalize', 'seo'];
 const MAX_INPUT = 30_000;
 
 const listed = { id: true, brief: true, status: true, error: true, createdAt: true, finishedAt: true } satisfies Prisma.AiJobSelect;
@@ -53,6 +54,15 @@ export class AiService {
         throw new BadRequestException('input.outline must be a list of {type, props}');
       }
       return { outline: outline.map((b) => ({ type: String(b.type).slice(0, 80), props: b.props && typeof b.props === 'object' ? b.props : {} })) } as Prisma.InputJsonObject;
+    }
+    if (kind === 'Rewrite') {
+      const fields = input.fields && typeof input.fields === 'object' && !Array.isArray(input.fields) ? (input.fields as Record<string, unknown>) : {};
+      const entries = Object.entries(fields);
+      if (!REWRITE_ACTIONS.includes(input.action as string)) throw new BadRequestException(`action must be one of ${REWRITE_ACTIONS.join(', ')}`);
+      if (!entries.length || entries.length > 8 || entries.some(([k, v]) => k.length > 40 || typeof v !== 'string' || v.length > 2000)) {
+        throw new BadRequestException('input.fields must be 1 to 8 texts');
+      }
+      return { action: input.action as string, fields: fields as Prisma.InputJsonObject, context: typeof input.context === 'string' ? input.context.slice(0, 1500) : '' };
     }
     const texts = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 10).map((x: string) => x.slice(0, 80)) : []);
     const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');

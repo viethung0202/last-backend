@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Prisma } from '@prisma/client';
 import { APP_BLOCK_TYPE } from '../apps/app-blocks';
 import { PrismaService } from '../prisma/prisma.service';
+import { shareHtml, shareMeta } from './share';
 
 // Must match the section registry in admin/src/builder/sections.tsx and storefront/src/builder/sections.tsx.
 export const SECTION_TYPES = [
@@ -155,6 +156,17 @@ export class PageService {
     });
     if (!page?.publishedVersion) throw new NotFoundException('Page not published');
     return { slug: page.slug, title: page.title, version: page.publishedVersion.version, data: page.publishedVersion.data };
+  }
+
+  // Public: link preview page for Facebook / Zalo (see share.ts). shareUrl = the URL it was requested at.
+  async share(store: { id: string; slug: string; name: string }, slug: string, shareUrl: string) {
+    if (slug === 'header' || slug === 'footer' || slug === 'product' || slug === 'collection') throw new NotFoundException('Page not published');
+    const page = await this.published(store.id, slug);
+    const domain = await this.prisma.storeDomain.findFirst({ where: { storeId: store.id, isPrimary: true }, select: { hostname: true } });
+    const base = (process.env.STOREFRONT_URL_TEMPLATE || 'http://{host}:5175').replace('{host}', domain?.hostname ?? store.slug).replace(/\/$/, '');
+    const target = slug === 'home' ? `${base}/` : `${base}/#/pages/${encodeURIComponent(slug)}`;
+    const meta = shareMeta(page.data, slug === 'home' ? store.name : `${page.title} – ${store.name}`);
+    return shareHtml(meta, shareUrl, target, store.name);
   }
 
   // Shape check only; section props are rendered as text/escaped by React and URLs are

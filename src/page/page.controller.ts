@@ -1,11 +1,12 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
 import { MerchantAuthGuard } from '../auth/merchant-auth.guard';
 import { StoreMemberGuard } from '../auth/store-member.guard';
 import { CurrentStore } from '../store/current-store.decorator';
 import { TenantGuard } from '../store/tenant.guard';
 import { PageService } from './page.service';
 
-type Store = { id: string };
+type Store = { id: string; slug: string; name: string };
 
 @Controller('stores/:storeSlug/pages')
 @UseGuards(TenantGuard, MerchantAuthGuard, StoreMemberGuard)
@@ -57,5 +58,14 @@ export class SiteController {
   @Get(':pageSlug')
   page(@CurrentStore() store: Store, @Param('pageSlug') slug: string) {
     return this.pages.published(store.id, slug);
+  }
+
+  // HTML for link previews (Facebook, Zalo): Open Graph tags, then a redirect to the storefront page
+  @Get(':pageSlug/share')
+  @Header('Content-Type', 'text/html; charset=utf-8')
+  @Header('Cache-Control', 'public, max-age=300')
+  share(@CurrentStore() store: Store, @Param('pageSlug') slug: string, @Req() req: Request) {
+    const api = (process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+    return this.pages.share(store, slug, `${api}${req.originalUrl.split('?')[0]}`);
   }
 }

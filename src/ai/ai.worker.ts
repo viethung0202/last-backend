@@ -139,9 +139,12 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
       ? await this.prisma.collection.findMany({ where: { storeId: job.storeId }, select: { slug: true, name: true }, orderBy: { name: 'asc' }, take: 30 })
       : [];
     const rewrite = job.section === 'Rewrite';
+    const review = job.section === 'Review';
     let res: Response;
     try {
-      res = rewrite
+      res = review
+        ? await post('review', { blocks: input.blocks ?? [], shop })
+        : rewrite
         ? await post('rewrite', { action: input.action, fields: input.fields ?? {}, shop, context: input.context ?? '' })
         : edit
           ? await post('edit-page', { instruction: job.brief, shop, outline: input.outline ?? [], collections })
@@ -152,6 +155,20 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
     }
     const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
     if (!res.ok || !body) throw new Error(`The AI service answered HTTP ${res.status}`);
+    if (review) {
+      // tips point at a block by index; the editor checks the index against the page it sent
+      const count = Array.isArray(input.blocks) ? input.blocks.length : 0;
+      const fixes = ['shorter', 'formal', 'warm', 'personalize', 'none'];
+      const tips = (Array.isArray(body.tips) ? body.tips : [])
+        .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object' && typeof (x as { text?: unknown }).text === 'string')
+        .slice(0, 4)
+        .map((x) => ({
+          block: Number.isInteger(x.block) && (x.block as number) >= -1 && (x.block as number) < count ? (x.block as number) : -1,
+          text: (x.text as string).slice(0, 200),
+          fix: fixes.includes(x.fix as string) ? (x.fix as string) : 'none',
+        }));
+      return { tips, source: String(body.source ?? '') } as Prisma.InputJsonObject;
+    }
     if (rewrite) {
       // only the fields that were sent, as text: the editor merges them into the block
       const sent = (input.fields ?? {}) as Record<string, unknown>;

@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 export type AiRequest = { brief?: unknown; images?: { hero?: unknown; story?: unknown }; section?: unknown; input?: unknown };
 const SECTIONS = ['Hero', 'Banner', 'RichText', 'ImageWithText', 'Card'];
 // assistant jobs: brief = the product name / the chat instruction, input = what the model needs besides it
-export const ASSIST = ['ProductDescription', 'PageEdit', 'Rewrite'];
+export const ASSIST = ['ProductDescription', 'PageEdit', 'Rewrite', 'Review'];
 const REWRITE_ACTIONS = ['shorter', 'formal', 'warm', 'english', 'personalize', 'seo'];
 const MAX_INPUT = 30_000;
 
@@ -63,6 +63,15 @@ export class AiService {
         throw new BadRequestException('input.fields must be 1 to 8 texts');
       }
       return { action: input.action as string, fields: fields as Prisma.InputJsonObject, context: typeof input.context === 'string' ? input.context.slice(0, 1500) : '' };
+    }
+    if (kind === 'Review') {
+      const blocks = Array.isArray(input.blocks) ? input.blocks : [];
+      if (!blocks.length || blocks.length > 40 || blocks.some((b) => !b || typeof b !== 'object' || typeof (b as { type?: unknown }).type !== 'string')) {
+        throw new BadRequestException('input.blocks must be 1 to 40 blocks');
+      }
+      return {
+        blocks: blocks.map((b: { type: string; text?: unknown }) => ({ type: b.type.slice(0, 40), text: typeof b.text === 'string' ? b.text.slice(0, 500) : '' })),
+      } as Prisma.InputJsonObject;
     }
     const texts = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 10).map((x: string) => x.slice(0, 80)) : []);
     const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');

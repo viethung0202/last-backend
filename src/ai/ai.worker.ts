@@ -3,6 +3,7 @@ import { AiJobStatus, Prisma } from '@prisma/client';
 import { PageService } from '../page/page.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ASSIST } from './ai.service';
+import { libraryPhotos, polish, shopKind } from './design';
 
 type Job = { id: string; storeId: string | null; brief: string; images: Prisma.JsonValue; input: Prisma.JsonValue; templateName: string | null; section: string | null };
 
@@ -124,8 +125,8 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
       throw new Error(detail?.message ? `${detail.message}${detail.errors?.[0] ? `: ${detail.errors[0]}` : ''}` : `The AI service answered HTTP ${res.status}`);
     }
     // never trust another service's output: our own validator has the final say before anything is stored
-    const page = this.pages.parseData(body.page) as unknown as { content: Array<{ type: string; props: Record<string, unknown> }> };
-    if (job.storeId) await this.fillImages(job.storeId, page.content);
+    const page = this.pages.parseData(body.page) as unknown as Parameters<typeof polish>[0];
+    await this.dress(job, page);
     return page as unknown as Prisma.InputJsonObject;
   }
 
@@ -199,8 +200,8 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
       }
       try {
         // the same checks as the final page; a partial that fails them is just not shown
-        const page = this.pages.parseData({ root: { props: {} }, content: event.partial }) as unknown as { content: Array<{ type: string; props: Record<string, unknown> }> };
-        if (job.storeId) await this.fillImages(job.storeId, page.content);
+        const page = this.pages.parseData({ root: { props: {} }, content: event.partial }) as unknown as Parameters<typeof polish>[0];
+        await this.dress(job, page);
         await this.prisma.aiJob.updateMany({ where: { id: job.id, status: AiJobStatus.RUNNING }, data: { result: { partial: true, content: page.content } as unknown as Prisma.InputJsonObject } });
       } catch {
         return;
@@ -216,19 +217,33 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
     return last;
   }
 
-  // The model may not invent image URLs, so a brief without photos gives bare sections;
-  // use the store's own product photos for the empty Hero / ImageWithText images instead.
-  private async fillImages(storeId: string, content: Array<{ type: string; props: Record<string, unknown> }>) {
+  // photos, then (a whole page only, not one rewritten section) the design rules of design.ts
+  private async dress(job: Job, page: Parameters<typeof polish>[0]) {
+    if (job.storeId) await this.fillImages(job.storeId, job.brief, page.content);
+    if (!job.section) polish(page);
+  }
+
+  // The model may not invent image URLs. Empty Hero images get a photo from the library for this kind of shop (a
+  // product packshot makes a poor banner); empty ImageWithText images get the store's own product photos first.
+  private async fillImages(storeId: string, brief: string, content: Array<{ type: string; props: Record<string, unknown> }>) {
     const empty = content.filter((s) => (s.type === 'Hero' || s.type === 'ImageWithText') && !s.props.imageUrl);
     if (!empty.length) return;
-    const images = await this.prisma.productImage.findMany({
-      where: { position: 0, url: { startsWith: 'http' }, product: { storeId, status: 'ACTIVE' } },
-      select: { url: true },
-      orderBy: { product: { createdAt: 'asc' } },
-      take: empty.length,
-    });
-    empty.forEach((section, i) => {
-      if (images[i]) section.props.imageUrl = images[i].url;
-    });
+    const [store, products] = await Promise.all([
+      this.prisma.store.findUnique({ where: { id: storeId }, select: { name: true } }),
+      this.prisma.product.findMany({
+        where: { storeId, status: 'ACTIVE' },
+        select: { name: true, images: { where: { position: 0, url: { startsWith: 'http' } }, select: { url: true }, take: 1 } },
+        orderBy: { createdAt: 'asc' },
+        take: 30,
+      }),
+    ]);
+    const library = libraryPhotos(shopKind([brief, store?.name ?? '', ...products.map((p) => p.name)].join(' ')));
+    const own = products.flatMap((p) => p.images.map((i) => i.url));
+    const heroPhotos = [...library];
+    const storyPhotos = [...own, ...library.slice(1)];
+    for (const section of empty) {
+      const url = section.type === 'Hero' ? heroPhotos.shift() ?? storyPhotos.shift() : storyPhotos.shift() ?? heroPhotos.shift();
+      if (url) section.props.imageUrl = url;
+    }
   }
 }

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { ProductService } from './product.service';
 import type { ProductInput } from './product.service';
 import { TenantGuard } from '../store/tenant.guard';
@@ -14,6 +14,12 @@ export class ProductController {
   @Get()
   findAll(@CurrentStore() store: { id: string }) {
     return this.productService.findAllForStore(store.id);
+  }
+
+  // GET /stores/:slug/products/search?q=ca phe  (declared before :productId)
+  @Get('search')
+  search(@CurrentStore() store: { id: string }, @Query('q') q?: string) {
+    return this.productService.search(store.id, typeof q === 'string' ? q : '');
   }
 
   @Get(':productId')

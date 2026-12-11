@@ -4,6 +4,19 @@ import { findProductCategory } from '../catalog/product-categories';
 import { PrismaService } from '../prisma/prisma.service';
 import { parseMetafields } from './custom-fields';
 
+// Vietnamese letters -> plain ASCII, the same in SQL (translate) and JS, so "ca phe" finds "Cà phê"
+// without the unaccent extension (no migration). Upper case is listed too: lower() skips non-ASCII under a C locale.
+const ACCENTED = 'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ';
+const PLAIN = 'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd'.repeat(2);
+export const fold = (s: string) => {
+  let out = '';
+  for (const ch of s.normalize('NFC')) {
+    const i = ACCENTED.indexOf(ch);
+    out += i < 0 ? ch : PLAIN[i];
+  }
+  return out.toLowerCase();
+};
+
 export type VariantInput = {
   id?: string;
   sku?: string | null;
@@ -54,6 +67,27 @@ export class ProductService {
 
   findAllForStore(storeId: string) {
     return this.prisma.product.findMany({ where: { storeId }, include });
+  }
+
+  // Storefront search: ACTIVE products where every word is in the name, description, tags, category or a collection name.
+  // Name matches first. ponytail: LIKE scan per store, fine for thousands of products; pg_trgm index if it gets slow.
+  async search(storeId: string, q: string, limit = 48) {
+    const words = fold(q.slice(0, 100)).split(/\s+/).filter(Boolean).slice(0, 8);
+    if (!words.length) return [];
+    const like = (w: string) => `%${w.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    const doc = Prisma.sql`lower(translate(concat_ws(' ', p."name", p."description", array_to_string(p."tags", ' '), c."name",
+      (SELECT string_agg(col."name", ' ') FROM "ProductCollection" pc JOIN "Collection" col ON col."id" = pc."collectionId" WHERE pc."productId" = p."id")
+    ), ${ACCENTED}, ${PLAIN}))`;
+    const name = Prisma.sql`lower(translate(p."name", ${ACCENTED}, ${PLAIN}))`;
+    const rows = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT p."id" FROM "Product" p LEFT JOIN "Category" c ON c."id" = p."categoryId"
+      WHERE p."storeId" = ${storeId} AND p."status" = 'ACTIVE'
+        AND ${Prisma.join(words.map((w) => Prisma.sql`${doc} LIKE ${like(w)}`), ' AND ')}
+      ORDER BY (${name} LIKE ${like(words[0])}) DESC, p."createdAt" DESC
+      LIMIT ${Math.min(Math.max(limit, 1), 100)}`;
+    const products = await this.prisma.product.findMany({ where: { id: { in: rows.map((r) => r.id) } }, include });
+    const order = new Map(rows.map((r, i) => [r.id, i]));
+    return products.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
   }
 
   async findOne(storeId: string, productId: string) {

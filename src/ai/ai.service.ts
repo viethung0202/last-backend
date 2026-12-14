@@ -3,7 +3,7 @@ import { AiJobStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 export type AiRequest = { brief?: unknown; images?: { hero?: unknown; story?: unknown }; section?: unknown; input?: unknown };
-const SECTIONS = ['Hero', 'Banner', 'RichText', 'ImageWithText', 'Card'];
+const SECTIONS = ['Hero', 'Banner', 'RichText', 'ImageWithText', 'Card', 'FAQ', 'Testimonials', 'Features', 'Stats', 'Countdown'];
 // assistant jobs: brief = the product name / the chat instruction, input = what the model needs besides it
 export const ASSIST = ['ProductDescription', 'PageEdit', 'Rewrite', 'Review'];
 const REWRITE_ACTIONS = ['shorter', 'formal', 'warm', 'english', 'personalize', 'seo'];

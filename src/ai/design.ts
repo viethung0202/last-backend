@@ -75,7 +75,8 @@ export function polish(page: Page) {
   page.content = page.content.filter((s) => s.type !== 'Stats' || (Array.isArray(s.props.items) && s.props.items.length >= 2));
   const root = (page.root ??= {}).props ?? (page.root.props = {});
   const palette = typeof root.palette === 'string' ? root.palette : 'default';
-  if (!root.headingFont) root.headingFont = HEADING_FONT[palette] ?? HEADING_FONT.default;
+  // A design style (other than modern) brings its own heading font.
+  if (!root.headingFont && (!root.designStyle || root.designStyle === 'modern')) root.headingFont = HEADING_FONT[palette] ?? HEADING_FONT.default;
   let side = 0;
   let tint = false;
   for (const s of page.content) {

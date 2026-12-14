@@ -46,11 +46,15 @@ export const SECTION_TYPES = [
   'Image',
   'Divider',
   'Row',
+  'Sidebar',
 ] as const;
 // Nested blocks: which props of a section hold child sections, and which types may go there
 // (sections.tsx NESTED_TYPES; no Columns in Columns, so nesting stops at one level).
-const SLOTS: Record<string, string[]> = { Columns: ['items'], Row: ['c1', 'c2', 'c3', 'c4'] };
+const LOOK_KEYS = ['designStyle', 'palette', 'font'];
+const SLOTS: Record<string, string[]> = { Columns: ['items'], Row: ['c1', 'c2', 'c3', 'c4'], Sidebar: ['main', 'side'] };
 const NESTED_TYPES = ['Card', 'RichText', 'Banner', 'Heading', 'Button', 'Image', 'Divider', 'Spacer', 'Video'];
+// Sidebar's main column also takes content sections (sections.tsx SIDEBAR_MAIN_TYPES)
+const SIDEBAR_MAIN_TYPES = [...NESTED_TYPES, 'ProductGrid', 'CollectionList', 'ImageWithText', 'FAQ', 'Testimonials', 'Gallery', 'Features', 'Stats', 'Tabs', 'Map'];
 
 const MAX_SECTIONS = 120; // counts blocks inside Columns/Row too: a Row page is many small elements
 const MAX_BYTES = 200_000;
@@ -89,7 +93,7 @@ export class PageService {
     return page;
   }
 
-  async create(storeId: string, input: { title?: string; slug?: string; data?: unknown; templateId?: string }) {
+  async create(storeId: string, input: { title?: string; slug?: string; data?: unknown; templateId?: string; look?: unknown }) {
     const title = input.title?.trim();
     if (input.templateId) {
       const template = await this.prisma.template.findFirst({ where: { id: input.templateId, published: true } });
@@ -101,6 +105,13 @@ export class PageService {
       .replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     if (!SLUG.test(slug)) throw new BadRequestException('slug must be lowercase letters, digits and -');
     const draft = input.data === undefined ? { root: { props: {} }, content: [] } : this.parseData(input.data);
+    // the create form's look (industry suggestion / picked style, palette, font) goes over the template's own
+    const look = input.look && typeof input.look === 'object' ? (input.look as Record<string, unknown>) : {};
+    const picked = Object.fromEntries(LOOK_KEYS.filter((k) => typeof look[k] === 'string' && /^[a-z]{1,20}$/.test(look[k] as string)).map((k) => [k, look[k]]));
+    if (Object.keys(picked).length) {
+      const root = (draft as { root?: { props?: Record<string, unknown> } }).root ?? {};
+      (draft as { root: unknown }).root = { ...root, props: { ...(root.props ?? {}), ...picked } };
+    }
     try {
       return await this.prisma.page.create({ data: { storeId, slug, title, draft }, select: summary });
     } catch (e) {
@@ -231,7 +242,7 @@ export class PageService {
       for (const slot of SLOTS[section.type] ?? []) {
         if (props[slot] === undefined) continue;
         if (!Array.isArray(props[slot])) throw new BadRequestException(`${where}: ${slot} must be a list of blocks`);
-        props[slot] = (props[slot] as PageData['content']).map((child, j) => parse(child, `${where}, block ${j + 1}`, NESTED_TYPES));
+        props[slot] = (props[slot] as PageData['content']).map((child, j) => parse(child, `${where}, block ${j + 1}`, section.type === 'Sidebar' && slot === 'main' ? SIDEBAR_MAIN_TYPES : NESTED_TYPES));
       }
       return { type: section.type, props };
     };

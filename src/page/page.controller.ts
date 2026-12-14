@@ -23,7 +23,7 @@ export class PageController {
   }
 
   @Post()
-  create(@CurrentStore() store: Store, @Body() body: { title?: string; slug?: string; data?: unknown; templateId?: string }) {
+  create(@CurrentStore() store: Store, @Body() body: { title?: string; slug?: string; data?: unknown; templateId?: string; look?: unknown }) {
     return this.pages.create(store.id, body);
   }
 

@@ -78,7 +78,13 @@ did=$(body | jq -r .id)
 [ "$(req "$API/stores/by-host/shop$RUN.example.com")" = 200 ] || fail "custom domain resolves"
 old=$(req "$S/domains" "${stf[@]}" >/dev/null; body | jq -r ".[] | select(.id!=\"$did\") | .id")
 [ "$(req -X DELETE "$S/domains/$did" "${own[@]}")" = 400 ] || fail "deleted primary"
-[ "$(req -X DELETE "$S/domains/$old" "${own[@]}")" = 200 ] && [ "$(body | jq length)" = 1 ] || fail "delete domain"
+[ "$(req -X DELETE "$S/domains/$old" "${own[@]}")" = 400 ] || fail "deleted platform subdomain"
+[ "$(req "$S/domains" "${own[@]}" "${json[@]}" -d "{\"hostname\":\"pending$RUN.example.com\"}")" = 201 ] || fail "add pending"; pid=$(body | jq -r .id)
+[ "$(req "$S")" = 200 ] && [ "$(body | jq '[.domains[] | select(.verifiedAt == null)] | length')" = 0 ] || fail "public store lists pending domains"
+[ "$(req "$API/stores/by-host/shop$RUN.example.com")" = 200 ] && [ "$(body | jq '.domains | length')" = 2 ] || fail "by-host lists pending domains"
+req -X DELETE "$S/domains/$pid" "${own[@]}" >/dev/null
+[ "$(req -X POST "$S/domains/$old/primary" "${own[@]}")" = 201 ] || fail "platform subdomain back to primary"
+[ "$(req -X DELETE "$S/domains/$did" "${own[@]}")" = 200 ] && [ "$(body | jq length)" = 1 ] || fail "delete domain"
 
 # collections (staff can manage catalog)
 [ "$(req "$S/collections" "${stf[@]}" "${json[@]}" -d '{"name":"Summer"}')" = 201 ] || fail "create collection"

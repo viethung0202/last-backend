@@ -155,6 +155,10 @@ export class StoreService {
     if (domain.isPrimary) {
       throw new BadRequestException('make another domain primary first');
     }
+    // addDomain refuses platform subdomains, so a deleted <slug>.<root> could never come back (and custom domains CNAME to it)
+    if (domain.hostname.endsWith(`.${process.env.ROOT_DOMAIN ?? 'localhost'}`)) {
+      throw new BadRequestException('The platform subdomain cannot be removed');
+    }
     await this.prisma.storeDomain.delete({ where: { id: domainId } });
     return this.listDomains(storeId);
   }
@@ -243,13 +247,13 @@ export class StoreService {
   }
 
   findBySlug(slug: string) {
-    return this.prisma.store.findUnique({ where: { slug }, include: { domains: true } });
+    return this.prisma.store.findUnique({ where: { slug }, include: { domains: { where: { verifiedAt: { not: null } } } } });
   }
 
   async findByHostname(hostname: string) {
     const domain = await this.prisma.storeDomain.findFirst({
       where: { hostname: hostname.trim().toLowerCase(), verifiedAt: { not: null } },
-      include: { store: { include: { domains: true } } },
+      include: { store: { include: { domains: { where: { verifiedAt: { not: null } } } } } },
     });
     return domain?.store ?? null;
   }

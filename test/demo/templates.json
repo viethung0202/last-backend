@@ -1,0 +1,1748 @@
+[
+ {
+  "name": "Quán cà phê ấm áp",
+  "description": "Câu chuyện quán, sản phẩm bán chạy, cam kết và bản đồ đến quán.",
+  "category": "cafe",
+  "thumbnailUrl": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=600&q=80&auto=format&fit=crop",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "rustic",
+     "palette": "warm",
+     "font": "serif"
+    }
+   },
+   "content": [
+    {
+     "type": "Banner",
+     "props": {
+      "text": "Giảm 10% cho đơn đầu tiên",
+      "link": "#/collections/all",
+      "tone": "accent",
+      "id": "Banner-1"
+     }
+    },
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Cà phê rang mỗi sáng",
+      "subtitle": "Hạt tuyển chọn từ Tây Nguyên, rang mộc tại xưởng nhỏ của chúng tôi.",
+      "buttonLabel": "Xem sản phẩm",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=1600&q=80&auto=format&fit=crop",
+      "title": "Câu chuyện của quán",
+      "text": "Bắt đầu từ một chiếc máy rang nhỏ, chúng tôi chọn từng mẻ hạt và rang vừa đủ để giữ hương vị tự nhiên.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "left",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Bán chạy nhất",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Vì sao chọn chúng tôi",
+      "items": [
+       {
+        "icon": "🌱",
+        "title": "Hạt sạch",
+        "text": "Không tẩm hương liệu."
+       },
+       {
+        "icon": "🔥",
+        "title": "Rang mới",
+        "text": "Rang theo mẻ mỗi tuần."
+       },
+       {
+        "icon": "🚚",
+        "title": "Giao nhanh",
+        "text": "Nội thành 1-2 ngày, toàn quốc 3-5 ngày."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "Testimonials",
+     "props": {
+      "title": "Khách nói gì",
+      "items": [
+       {
+        "quote": "Đóng gói cẩn thận, giao đúng hẹn. Sẽ ủng hộ tiếp.",
+        "name": "Lan Anh",
+        "role": "Hà Nội"
+       },
+       {
+        "quote": "Hàng đẹp như ảnh, tư vấn rất nhiệt tình.",
+        "name": "Minh Tú",
+        "role": "TP.HCM"
+       },
+       {
+        "quote": "Mua lần thứ ba rồi, chất lượng luôn ổn định.",
+        "name": "Quốc Bảo",
+        "role": "Đà Nẵng"
+       }
+      ],
+      "columns": 3,
+      "id": "Testimonials-1"
+     }
+    },
+    {
+     "type": "Map",
+     "props": {
+      "title": "Ghé quán",
+      "address": "Quận 1, TP.HCM",
+      "text": "Mở cửa 7:00 - 22:00 mỗi ngày.",
+      "height": "medium",
+      "id": "Map-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Mỹ phẩm thanh lịch",
+  "description": "Danh mục, sản phẩm bán chạy, cam kết chính hãng, đánh giá và câu hỏi thường gặp.",
+  "category": "beauty",
+  "thumbnailUrl": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=600&q=80&auto=format&fit=crop",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "elegant",
+     "palette": "floral",
+     "font": "serif"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Làn da khỏe, tự tin mỗi ngày",
+      "subtitle": "Mỹ phẩm chính hãng, chọn lọc cho làn da châu Á.",
+      "buttonLabel": "Xem sản phẩm",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Danh mục",
+      "columns": 3,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Bán chạy",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Cam kết của chúng tôi",
+      "items": [
+       {
+        "icon": "✅",
+        "title": "Chính hãng 100%",
+        "text": "Có hóa đơn và nguồn gốc rõ ràng."
+       },
+       {
+        "icon": "💬",
+        "title": "Tư vấn miễn phí",
+        "text": "Chọn sản phẩm hợp với loại da."
+       },
+       {
+        "icon": "🚚",
+        "title": "Giao nhanh",
+        "text": "Nội thành 1-2 ngày, toàn quốc 3-5 ngày."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Hàng mới về",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-2"
+     }
+    },
+    {
+     "type": "Testimonials",
+     "props": {
+      "title": "Khách hàng chia sẻ",
+      "items": [
+       {
+        "quote": "Đóng gói cẩn thận, giao đúng hẹn. Sẽ ủng hộ tiếp.",
+        "name": "Lan Anh",
+        "role": "Hà Nội"
+       },
+       {
+        "quote": "Hàng đẹp như ảnh, tư vấn rất nhiệt tình.",
+        "name": "Minh Tú",
+        "role": "TP.HCM"
+       },
+       {
+        "quote": "Mua lần thứ ba rồi, chất lượng luôn ổn định.",
+        "name": "Quốc Bảo",
+        "role": "Đà Nẵng"
+       }
+      ],
+      "columns": 3,
+      "id": "Testimonials-1"
+     }
+    },
+    {
+     "type": "FAQ",
+     "props": {
+      "title": "Câu hỏi thường gặp",
+      "items": [
+       {
+        "question": "Làm sao biết hàng chính hãng?",
+        "answer": "Mỗi sản phẩm có tem và hóa đơn nhập khẩu, bạn có thể kiểm tra trước khi nhận."
+       },
+       {
+        "question": "Bao lâu thì nhận được hàng?",
+        "answer": "Nội thành 1-2 ngày, các tỉnh 3-5 ngày."
+       }
+      ],
+      "id": "FAQ-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Thời trang cửa hàng",
+  "description": "Danh mục, hàng mới, bán chạy, câu chuyện thương hiệu và chính sách mua hàng.",
+  "category": "fashion",
+  "thumbnailUrl": "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=600&q=80&auto=format&fit=crop",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "bold",
+     "palette": "default",
+     "font": "sans"
+    }
+   },
+   "content": [
+    {
+     "type": "Banner",
+     "props": {
+      "text": "Miễn phí giao hàng cho đơn từ 500.000₫",
+      "link": "#/collections/all",
+      "tone": "dark",
+      "id": "Banner-1"
+     }
+    },
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Bộ sưu tập mới",
+      "subtitle": "Thiết kế dễ mặc, dễ phối cho mỗi ngày.",
+      "buttonLabel": "Mua ngay",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Mua theo danh mục",
+      "columns": 4,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Hàng mới về",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Bán chạy",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-2"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&q=80&auto=format&fit=crop",
+      "title": "Về chúng tôi",
+      "text": "Mỗi thiết kế được may tại xưởng nhỏ của chúng tôi, chú trọng chất liệu và phom dáng.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "right",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Mua sắm an tâm",
+      "items": [
+       {
+        "icon": "🚚",
+        "title": "Giao nhanh",
+        "text": "Nội thành 1-2 ngày, toàn quốc 3-5 ngày."
+       },
+       {
+        "icon": "↩️",
+        "title": "Đổi trả 7 ngày",
+        "text": "Đổi size hoặc mẫu nếu sản phẩm chưa qua sử dụng."
+       },
+       {
+        "icon": "💳",
+        "title": "Thanh toán linh hoạt",
+        "text": "Chuyển khoản hoặc trả tiền khi nhận hàng."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Trang sức sang trọng",
+  "description": "Giới thiệu thương hiệu, dịch vụ hậu mãi, sản phẩm nổi bật và cảm nhận khách hàng.",
+  "category": "jewelry",
+  "thumbnailUrl": "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=600&q=80&auto=format&fit=crop",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "elegant",
+     "palette": "luxury",
+     "font": "serif"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Trang sức cho những khoảnh khắc đáng nhớ",
+      "subtitle": "Thiết kế tinh tế, chế tác thủ công.",
+      "buttonLabel": "Khám phá",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "left",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=1600&q=80&auto=format&fit=crop",
+      "title": "Câu chuyện thương hiệu",
+      "text": "Mỗi món trang sức được thợ kim hoàn hoàn thiện bằng tay và kiểm tra kỹ trước khi đến tay bạn.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "left",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Dịch vụ của chúng tôi",
+      "items": [
+       {
+        "icon": "✨",
+        "title": "Làm sáng miễn phí",
+        "text": "Đánh bóng trọn đời cho mọi sản phẩm."
+       },
+       {
+        "icon": "🛡️",
+        "title": "Bảo hành 12 tháng",
+        "text": "Sửa chữa, thay khóa miễn phí."
+       },
+       {
+        "icon": "🎁",
+        "title": "Gói quà tặng",
+        "text": "Hộp và thiệp miễn phí."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Sản phẩm nổi bật",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "Testimonials",
+     "props": {
+      "title": "Khách hàng nói gì",
+      "items": [
+       {
+        "quote": "Đóng gói cẩn thận, giao đúng hẹn. Sẽ ủng hộ tiếp.",
+        "name": "Lan Anh",
+        "role": "Hà Nội"
+       },
+       {
+        "quote": "Hàng đẹp như ảnh, tư vấn rất nhiệt tình.",
+        "name": "Minh Tú",
+        "role": "TP.HCM"
+       },
+       {
+        "quote": "Mua lần thứ ba rồi, chất lượng luôn ổn định.",
+        "name": "Quốc Bảo",
+        "role": "Đà Nẵng"
+       }
+      ],
+      "columns": 3,
+      "id": "Testimonials-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Nhà sách",
+  "description": "Giới thiệu nhà sách, danh mục, sách mới, sách bán chạy và cảm nhận độc giả.",
+  "category": "books",
+  "thumbnailUrl": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=600&q=80&auto=format&fit=crop",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "editorial",
+     "palette": "default",
+     "font": "serif"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Mỗi cuốn sách là một chuyến đi",
+      "subtitle": "Sách hay chọn lọc cho mọi lứa tuổi.",
+      "buttonLabel": "Tìm sách",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=1600&q=80&auto=format&fit=crop",
+      "title": "Về nhà sách",
+      "text": "Chúng tôi chọn từng đầu sách, từ văn học đến kỹ năng, để bạn dễ tìm được cuốn sách hợp với mình.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "left",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Thể loại",
+      "columns": 4,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Sách mới",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Bán chạy",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-2"
+     }
+    },
+    {
+     "type": "Testimonials",
+     "props": {
+      "title": "Độc giả chia sẻ",
+      "items": [
+       {
+        "quote": "Đóng gói cẩn thận, giao đúng hẹn. Sẽ ủng hộ tiếp.",
+        "name": "Lan Anh",
+        "role": "Hà Nội"
+       },
+       {
+        "quote": "Hàng đẹp như ảnh, tư vấn rất nhiệt tình.",
+        "name": "Minh Tú",
+        "role": "TP.HCM"
+       },
+       {
+        "quote": "Mua lần thứ ba rồi, chất lượng luôn ổn định.",
+        "name": "Quốc Bảo",
+        "role": "Đà Nẵng"
+       }
+      ],
+      "columns": 3,
+      "id": "Testimonials-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Đồ công nghệ",
+  "description": "Ưu đãi, danh mục, sản phẩm nổi bật, bảo hành và vài con số về cửa hàng.",
+  "category": "tech",
+  "thumbnailUrl": "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=600&q=80&auto=format&fit=crop",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "minimal",
+     "palette": "cool",
+     "font": "sans"
+    }
+   },
+   "content": [
+    {
+     "type": "Banner",
+     "props": {
+      "text": "Trả góp 0% cho đơn từ 3.000.000₫",
+      "link": "#/collections/all",
+      "tone": "dark",
+      "id": "Banner-1"
+     }
+    },
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Công nghệ chính hãng, giá tốt",
+      "subtitle": "Điện thoại, phụ kiện và thiết bị thông minh.",
+      "buttonLabel": "Mua ngay",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=1600&q=80&auto=format&fit=crop",
+      "height": "medium",
+      "align": "left",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Danh mục",
+      "columns": 4,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Sản phẩm nổi bật",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Phụ kiện bán chạy",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-2"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Mua sắm an tâm",
+      "items": [
+       {
+        "icon": "🛡️",
+        "title": "Bảo hành chính hãng",
+        "text": "Đổi mới trong 30 ngày nếu lỗi."
+       },
+       {
+        "icon": "🚚",
+        "title": "Giao nhanh",
+        "text": "Nội thành 1-2 ngày, toàn quốc 3-5 ngày."
+       },
+       {
+        "icon": "🔧",
+        "title": "Hỗ trợ kỹ thuật",
+        "text": "Cài đặt và tư vấn miễn phí."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "Stats",
+     "props": {
+      "title": "",
+      "items": [
+       {
+        "value": 10,
+        "suffix": "+",
+        "label": "Năm kinh nghiệm"
+       },
+       {
+        "value": 50000,
+        "suffix": "+",
+        "label": "Khách hàng"
+       },
+       {
+        "value": 98,
+        "suffix": "%",
+        "label": "Hài lòng"
+       }
+      ],
+      "id": "Stats-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Nội thất tối giản",
+  "description": "Danh mục, sản phẩm, showroom, cam kết và bản đồ showroom.",
+  "category": "home",
+  "thumbnailUrl": "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=600&q=80&auto=format&fit=crop",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "minimal",
+     "palette": "default",
+     "font": "sans"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Không gian sống tối giản",
+      "subtitle": "Nội thất bền đẹp cho căn nhà của bạn.",
+      "buttonLabel": "Xem sản phẩm",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Phòng",
+      "columns": 3,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Sản phẩm nổi bật",
+      "collection": "all",
+      "limit": 8,
+      "columns": 3,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=1600&q=80&auto=format&fit=crop",
+      "title": "Ghé showroom",
+      "text": "Ngồi thử sofa, chạm vào chất liệu và được tư vấn bố trí theo diện tích nhà bạn.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "right",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Cam kết",
+      "items": [
+       {
+        "icon": "🚚",
+        "title": "Giao và lắp miễn phí",
+        "text": "Trong nội thành."
+       },
+       {
+        "icon": "🛡️",
+        "title": "Bảo hành 2 năm",
+        "text": "Khung và cơ cấu."
+       },
+       {
+        "icon": "📐",
+        "title": "Đặt theo kích thước",
+        "text": "Tùy chỉnh màu và kích thước."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "Map",
+     "props": {
+      "title": "Showroom",
+      "address": "Cầu Giấy, Hà Nội",
+      "text": "Mở cửa 8:30 - 21:00.",
+      "height": "medium",
+      "id": "Map-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Thể thao năng động",
+  "description": "Danh mục theo môn, sản phẩm mới, bán chạy, câu chuyện và cam kết.",
+  "category": "sport",
+  "thumbnailUrl": "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=600&q=80&auto=format&fit=crop",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "bold",
+     "palette": "bold",
+     "font": "display"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Vượt giới hạn mỗi ngày",
+      "subtitle": "Trang phục và phụ kiện cho chạy bộ, gym và bóng đá.",
+      "buttonLabel": "Mua ngay",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "left",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Theo môn",
+      "columns": 3,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Mới ra mắt",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=1600&q=80&auto=format&fit=crop",
+      "title": "Sinh ra để vận động",
+      "text": "Vải co giãn, thoáng khí, được thử nghiệm bởi chính đội chạy của chúng tôi.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "left",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Bán chạy",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-2"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Ưu đãi",
+      "items": [
+       {
+        "icon": "🚚",
+        "title": "Giao nhanh",
+        "text": "Nội thành 1-2 ngày, toàn quốc 3-5 ngày."
+       },
+       {
+        "icon": "↩️",
+        "title": "Đổi trả 7 ngày",
+        "text": "Đổi size hoặc mẫu nếu sản phẩm chưa qua sử dụng."
+       },
+       {
+        "icon": "🏃",
+        "title": "Tư vấn size",
+        "text": "Gửi số đo, chúng tôi chọn size giúp bạn."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Thực phẩm sạch",
+  "description": "Danh mục, sản phẩm tươi mỗi ngày, câu chuyện nông trại, cam kết nguồn gốc và đánh giá.",
+  "category": "food",
+  "thumbnailUrl": "https://images.unsplash.com/photo-1488459716781-31db52582fe9?w=600&q=80&auto=format&fit=crop",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "organic",
+     "palette": "warm",
+     "font": "serif"
+    }
+   },
+   "content": [
+    {
+     "type": "Banner",
+     "props": {
+      "text": "Miễn phí giao hàng cho đơn từ 300.000₫",
+      "link": "#/collections/all",
+      "tone": "accent",
+      "id": "Banner-1"
+     }
+    },
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Rau củ sạch mỗi ngày",
+      "subtitle": "Thu hoạch buổi sáng, giao tận nhà trong ngày.",
+      "buttonLabel": "Đi chợ ngay",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1488459716781-31db52582fe9?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Danh mục",
+      "columns": 4,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Tươi hôm nay",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1542838132-92c53300491e?w=1600&q=80&auto=format&fit=crop",
+      "title": "Từ nông trại đến bàn ăn",
+      "text": "Chúng tôi làm việc trực tiếp với các nông hộ, canh tác không thuốc trừ sâu và kiểm tra từng lô hàng.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "right",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Cam kết",
+      "items": [
+       {
+        "icon": "🌱",
+        "title": "Nguồn gốc rõ ràng",
+        "text": "Mỗi sản phẩm ghi rõ nơi trồng."
+       },
+       {
+        "icon": "❄️",
+        "title": "Giữ lạnh khi giao",
+        "text": "Thùng giữ nhiệt cho hàng tươi."
+       },
+       {
+        "icon": "↩️",
+        "title": "Đổi ngay nếu dập hỏng",
+        "text": "Báo trong 24 giờ, đổi mới miễn phí."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "Testimonials",
+     "props": {
+      "title": "Khách hàng nói gì",
+      "items": [
+       {
+        "quote": "Đóng gói cẩn thận, giao đúng hẹn. Sẽ ủng hộ tiếp.",
+        "name": "Lan Anh",
+        "role": "Hà Nội"
+       },
+       {
+        "quote": "Hàng đẹp như ảnh, tư vấn rất nhiệt tình.",
+        "name": "Minh Tú",
+        "role": "TP.HCM"
+       },
+       {
+        "quote": "Mua lần thứ ba rồi, chất lượng luôn ổn định.",
+        "name": "Quốc Bảo",
+        "role": "Đà Nẵng"
+       }
+      ],
+      "columns": 3,
+      "id": "Testimonials-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Đặc sản vùng miền",
+  "description": "Câu chuyện vùng đất, sản phẩm đặc sản, quà biếu, cách bảo quản và địa chỉ cửa hàng.",
+  "category": "local",
+  "thumbnailUrl": "https://images.unsplash.com/photo-1559847844-5315695dadae?w=600&q=80&auto=format&fit=crop",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "classic",
+     "palette": "warm",
+     "font": "serif"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Đặc sản quê nhà",
+      "subtitle": "Hương vị truyền thống, làm theo công thức gia truyền.",
+      "buttonLabel": "Xem đặc sản",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1559847844-5315695dadae?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "left",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1600&q=80&auto=format&fit=crop",
+      "title": "Câu chuyện của chúng tôi",
+      "text": "Từ căn bếp nhỏ của gia đình, mỗi món đặc sản vẫn được làm thủ công theo cách bà và mẹ đã làm.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "left",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Đặc sản bán chạy",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Quà biếu",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-2"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Vì sao chọn chúng tôi",
+      "items": [
+       {
+        "icon": "🏡",
+        "title": "Làm thủ công",
+        "text": "Không chất bảo quản."
+       },
+       {
+        "icon": "🎁",
+        "title": "Đóng hộp quà",
+        "text": "Sẵn sàng biếu tặng."
+       },
+       {
+        "icon": "🚚",
+        "title": "Giao nhanh",
+        "text": "Nội thành 1-2 ngày, toàn quốc 3-5 ngày."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "FAQ",
+     "props": {
+      "title": "Câu hỏi thường gặp",
+      "items": [
+       {
+        "question": "Bảo quản được bao lâu?",
+        "answer": "Từ 1 đến 3 tháng tùy món, xem hướng dẫn trên bao bì."
+       },
+       {
+        "question": "Có giao đi tỉnh không?",
+        "answer": "Có, giao toàn quốc 2-4 ngày."
+       }
+      ],
+      "id": "FAQ-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Đồ thủ công & quà tặng",
+  "description": "Danh mục, sản phẩm làm tay, xưởng của chúng tôi, dịch vụ gói quà và cảm nhận khách hàng.",
+  "category": "handmade",
+  "thumbnailUrl": "https://images.unsplash.com/photo-1452860606245-08befc0ff44b?w=600&q=80&auto=format&fit=crop",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "rustic",
+     "palette": "warm",
+     "font": "serif"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Làm bằng tay, tặng bằng tim",
+      "subtitle": "Quà tặng thủ công, mỗi món là duy nhất.",
+      "buttonLabel": "Chọn quà",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1452860606245-08befc0ff44b?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Danh mục quà",
+      "columns": 3,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Mới làm xong",
+      "collection": "all",
+      "limit": 8,
+      "columns": 3,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=1600&q=80&auto=format&fit=crop",
+      "title": "Ghé xưởng nhỏ",
+      "text": "Mỗi sản phẩm đi qua tay thợ từ khâu chọn vật liệu đến hoàn thiện, nên không có hai món giống hệt nhau.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "right",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Dịch vụ",
+      "items": [
+       {
+        "icon": "🎁",
+        "title": "Gói quà miễn phí",
+        "text": "Kèm thiệp viết tay."
+       },
+       {
+        "icon": "✍️",
+        "title": "Khắc tên theo yêu cầu",
+        "text": "Thêm lời nhắn riêng."
+       },
+       {
+        "icon": "🚚",
+        "title": "Giao nhanh",
+        "text": "Nội thành 1-2 ngày, toàn quốc 3-5 ngày."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "Testimonials",
+     "props": {
+      "title": "Khách hàng nói gì",
+      "items": [
+       {
+        "quote": "Đóng gói cẩn thận, giao đúng hẹn. Sẽ ủng hộ tiếp.",
+        "name": "Lan Anh",
+        "role": "Hà Nội"
+       },
+       {
+        "quote": "Hàng đẹp như ảnh, tư vấn rất nhiệt tình.",
+        "name": "Minh Tú",
+        "role": "TP.HCM"
+       },
+       {
+        "quote": "Mua lần thứ ba rồi, chất lượng luôn ổn định.",
+        "name": "Quốc Bảo",
+        "role": "Đà Nẵng"
+       }
+      ],
+      "columns": 3,
+      "id": "Testimonials-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Tiệm hoa tươi",
+  "description": "Hoa theo dịp, mẫu bán chạy, giao nhanh, câu hỏi thường gặp.",
+  "category": "flowers",
+  "thumbnailUrl": "https://images.unsplash.com/photo-1487070183336-b863922373d4?w=600&q=80&auto=format&fit=crop",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "organic",
+     "palette": "floral",
+     "font": "serif"
+    }
+   },
+   "content": [
+    {
+     "type": "Banner",
+     "props": {
+      "text": "Giao hoa nhanh trong 2 giờ nội thành",
+      "link": "#/collections/all",
+      "tone": "accent",
+      "id": "Banner-1"
+     }
+    },
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Hoa tươi cho mọi dịp",
+      "subtitle": "Bó hoa được cắm trong ngày, giao tận tay người nhận.",
+      "buttonLabel": "Đặt hoa",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1487070183336-b863922373d4?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Hoa theo dịp",
+      "columns": 4,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Mẫu được chọn nhiều",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Tiệm hoa cam kết",
+      "items": [
+       {
+        "icon": "🌷",
+        "title": "Hoa tươi trong ngày",
+        "text": "Nhập hoa mỗi sáng."
+       },
+       {
+        "icon": "📸",
+        "title": "Gửi ảnh trước khi giao",
+        "text": "Bạn xem bó hoa thật."
+       },
+       {
+        "icon": "💌",
+        "title": "Thiệp miễn phí",
+        "text": "Viết lời chúc theo yêu cầu."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "FAQ",
+     "props": {
+      "title": "Câu hỏi thường gặp",
+      "items": [
+       {
+        "question": "Đặt hoa trước bao lâu?",
+        "answer": "Nên đặt trước 2-3 giờ, dịp lễ nên đặt trước 1 ngày."
+       },
+       {
+        "question": "Có giao đúng giờ hẹn không?",
+        "answer": "Có, bạn chọn khung giờ khi đặt hàng."
+       }
+      ],
+      "id": "FAQ-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Mẹ & bé",
+  "description": "Danh mục, sản phẩm cho bé, cam kết an toàn, chia sẻ của các mẹ và câu hỏi thường gặp.",
+  "category": "kids",
+  "thumbnailUrl": "https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=600&q=80&auto=format&fit=crop",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "playful",
+     "palette": "youthful",
+     "font": "display"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Cho bé lớn lên vui khỏe",
+      "subtitle": "Đồ chơi, quần áo và đồ dùng an toàn cho bé.",
+      "buttonLabel": "Mua sắm cho bé",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Theo độ tuổi",
+      "columns": 4,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Bán chạy",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "An tâm cho mẹ",
+      "items": [
+       {
+        "icon": "✅",
+        "title": "Chất liệu an toàn",
+        "text": "Đạt chuẩn cho trẻ nhỏ."
+       },
+       {
+        "icon": "🚚",
+        "title": "Giao nhanh",
+        "text": "Nội thành trong ngày."
+       },
+       {
+        "icon": "↩️",
+        "title": "Đổi trả 7 ngày",
+        "text": "Đổi size hoặc mẫu nếu sản phẩm chưa qua sử dụng."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Hàng mới về",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-2"
+     }
+    },
+    {
+     "type": "Testimonials",
+     "props": {
+      "title": "Các mẹ chia sẻ",
+      "items": [
+       {
+        "quote": "Đóng gói cẩn thận, giao đúng hẹn. Sẽ ủng hộ tiếp.",
+        "name": "Lan Anh",
+        "role": "Hà Nội"
+       },
+       {
+        "quote": "Hàng đẹp như ảnh, tư vấn rất nhiệt tình.",
+        "name": "Minh Tú",
+        "role": "TP.HCM"
+       },
+       {
+        "quote": "Mua lần thứ ba rồi, chất lượng luôn ổn định.",
+        "name": "Quốc Bảo",
+        "role": "Đà Nẵng"
+       }
+      ],
+      "columns": 3,
+      "id": "Testimonials-1"
+     }
+    },
+    {
+     "type": "FAQ",
+     "props": {
+      "title": "Câu hỏi thường gặp",
+      "items": [
+       {
+        "question": "Chọn size quần áo cho bé thế nào?",
+        "answer": "Xem bảng size theo cân nặng ở mỗi sản phẩm hoặc nhắn shop tư vấn."
+       },
+       {
+        "question": "Đồ chơi có phù hợp với bé dưới 3 tuổi?",
+        "answer": "Mỗi sản phẩm ghi rõ độ tuổi khuyên dùng."
+       }
+      ],
+      "id": "FAQ-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Thú cưng",
+  "description": "Dịch vụ, khuyến mãi, danh mục, sản phẩm cho chó mèo và đánh giá.",
+  "category": "pet",
+  "thumbnailUrl": "https://images.unsplash.com/photo-1450778869180-41d0601e046e?w=600&q=80&auto=format&fit=crop",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "playful",
+     "palette": "youthful",
+     "font": "display"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Mọi thứ cho boss nhà bạn",
+      "subtitle": "Thức ăn, phụ kiện và đồ chơi cho chó mèo.",
+      "buttonLabel": "Mua ngay",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1450778869180-41d0601e046e?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Dịch vụ",
+      "items": [
+       {
+        "icon": "🚚",
+        "title": "Giao nhanh 2 giờ",
+        "text": "Trong nội thành."
+       },
+       {
+        "icon": "🩺",
+        "title": "Tư vấn dinh dưỡng",
+        "text": "Chọn thức ăn theo giống và tuổi."
+       },
+       {
+        "icon": "🎁",
+        "title": "Tích điểm đổi quà",
+        "text": "Mỗi đơn đều được tích điểm."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Khuyến mãi",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Danh mục",
+      "columns": 4,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Bán chạy",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-2"
+     }
+    },
+    {
+     "type": "Testimonials",
+     "props": {
+      "title": "Sen nói gì",
+      "items": [
+       {
+        "quote": "Đóng gói cẩn thận, giao đúng hẹn. Sẽ ủng hộ tiếp.",
+        "name": "Lan Anh",
+        "role": "Hà Nội"
+       },
+       {
+        "quote": "Hàng đẹp như ảnh, tư vấn rất nhiệt tình.",
+        "name": "Minh Tú",
+        "role": "TP.HCM"
+       },
+       {
+        "quote": "Mua lần thứ ba rồi, chất lượng luôn ổn định.",
+        "name": "Quốc Bảo",
+        "role": "Đà Nẵng"
+       }
+      ],
+      "columns": 3,
+      "id": "Testimonials-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Gia dụng & điện máy",
+  "description": "Ưu đãi trả góp, danh mục, sản phẩm nổi bật, bảo hành và con số về cửa hàng.",
+  "category": "household",
+  "thumbnailUrl": "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=600&q=80&auto=format&fit=crop",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "minimal",
+     "palette": "cool",
+     "font": "sans"
+    }
+   },
+   "content": [
+    {
+     "type": "Banner",
+     "props": {
+      "text": "Trả góp 0% - giao lắp miễn phí nội thành",
+      "link": "#/collections/all",
+      "tone": "dark",
+      "id": "Banner-1"
+     }
+    },
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Tiện nghi cho mọi gian bếp",
+      "subtitle": "Đồ gia dụng và thiết bị điện chính hãng.",
+      "buttonLabel": "Xem sản phẩm",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=1600&q=80&auto=format&fit=crop",
+      "height": "medium",
+      "align": "left",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Danh mục",
+      "columns": 4,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Bán chạy",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Thiết bị nhà bếp",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-2"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Mua sắm an tâm",
+      "items": [
+       {
+        "icon": "🛡️",
+        "title": "Bảo hành chính hãng",
+        "text": "Đến 24 tháng."
+       },
+       {
+        "icon": "🔧",
+        "title": "Lắp đặt tận nhà",
+        "text": "Kỹ thuật viên của cửa hàng."
+       },
+       {
+        "icon": "↩️",
+        "title": "Đổi trả 15 ngày",
+        "text": "Nếu lỗi do nhà sản xuất."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "Stats",
+     "props": {
+      "title": "",
+      "items": [
+       {
+        "value": 15,
+        "suffix": "+",
+        "label": "Năm hoạt động"
+       },
+       {
+        "value": 100000,
+        "suffix": "+",
+        "label": "Đơn đã giao"
+       },
+       {
+        "value": 63,
+        "suffix": "",
+        "label": "Tỉnh thành"
+       }
+      ],
+      "id": "Stats-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Ô tô, xe máy & phụ tùng",
+  "description": "Danh mục, phụ tùng bán chạy, dịch vụ lắp đặt, câu hỏi thường gặp và địa chỉ garage.",
+  "category": "auto",
+  "thumbnailUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=600&q=80&auto=format&fit=crop",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "bold",
+     "palette": "cool",
+     "font": "sans"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Phụ tùng chính hãng, lắp đặt tận tâm",
+      "subtitle": "Phụ kiện và phụ tùng cho ô tô, xe máy.",
+      "buttonLabel": "Tìm phụ tùng",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1600&q=80&auto=format&fit=crop",
+      "height": "medium",
+      "align": "left",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Danh mục",
+      "columns": 4,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Bán chạy",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?w=1600&q=80&auto=format&fit=crop",
+      "title": "Garage của chúng tôi",
+      "text": "Đội kỹ thuật nhiều năm kinh nghiệm, kiểm tra và lắp đặt phụ tùng ngay tại garage.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "left",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Dịch vụ",
+      "items": [
+       {
+        "icon": "🔧",
+        "title": "Lắp đặt miễn phí",
+        "text": "Khi mua phụ tùng tại cửa hàng."
+       },
+       {
+        "icon": "🛡️",
+        "title": "Bảo hành 6-12 tháng",
+        "text": "Theo từng loại phụ tùng."
+       },
+       {
+        "icon": "📞",
+        "title": "Tư vấn đúng đời xe",
+        "text": "Gửi tên xe, chúng tôi chọn giúp."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "FAQ",
+     "props": {
+      "title": "Câu hỏi thường gặp",
+      "items": [
+       {
+        "question": "Làm sao biết phụ tùng có hợp xe tôi?",
+        "answer": "Nhắn đời xe và năm sản xuất, chúng tôi kiểm tra trước khi giao."
+       },
+       {
+        "question": "Có lắp đặt tại nhà không?",
+        "answer": "Có, trong nội thành với phí nhỏ."
+       }
+      ],
+      "id": "FAQ-1"
+     }
+    },
+    {
+     "type": "Map",
+     "props": {
+      "title": "Ghé garage",
+      "address": "Quận 7, TP.HCM",
+      "text": "Mở cửa 8:00 - 18:00, cả Chủ nhật.",
+      "height": "medium",
+      "id": "Map-1"
+     }
+    }
+   ]
+  }
+ }
+]

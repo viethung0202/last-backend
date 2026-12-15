@@ -53,7 +53,7 @@ export const SECTION_TYPES = [
 const LOOK_KEYS = ['designStyle', 'palette', 'font'];
 const SLOTS: Record<string, string[]> = { Columns: ['items'], Row: ['c1', 'c2', 'c3', 'c4'], Sidebar: ['main', 'side'] };
 const NESTED_TYPES = ['Card', 'RichText', 'Banner', 'Heading', 'Button', 'Image', 'Divider', 'Spacer', 'Video'];
-// Sidebar's main column also takes content sections (sections.tsx SIDEBAR_MAIN_TYPES)
+// Sidebar's main column and every Row column also take content sections (sections.tsx SIDEBAR_MAIN_TYPES)
 const SIDEBAR_MAIN_TYPES = [...NESTED_TYPES, 'ProductGrid', 'CollectionList', 'ImageWithText', 'FAQ', 'Testimonials', 'Gallery', 'Features', 'Stats', 'Tabs', 'Map'];
 
 const MAX_SECTIONS = 120; // counts blocks inside Columns/Row too: a Row page is many small elements
@@ -242,7 +242,7 @@ export class PageService {
       for (const slot of SLOTS[section.type] ?? []) {
         if (props[slot] === undefined) continue;
         if (!Array.isArray(props[slot])) throw new BadRequestException(`${where}: ${slot} must be a list of blocks`);
-        props[slot] = (props[slot] as PageData['content']).map((child, j) => parse(child, `${where}, block ${j + 1}`, section.type === 'Sidebar' && slot === 'main' ? SIDEBAR_MAIN_TYPES : NESTED_TYPES));
+        props[slot] = (props[slot] as PageData['content']).map((child, j) => parse(child, `${where}, block ${j + 1}`, (section.type === 'Sidebar' && slot === 'main') || section.type === 'Row' ? SIDEBAR_MAIN_TYPES : NESTED_TYPES));
       }
       return { type: section.type, props };
     };

@@ -25,6 +25,8 @@ req "$API/stores" "${D[@]}" -d "{\"name\":\"Pl\",\"slug\":\"$slug\"}" >/dev/null
 
 [ "$(req "$P/stats")" = 401 ] || fail "stats public"
 [ "$(req "$P/stats" "${D[@]}")" = 403 ] || fail "merchant reached platform"
+[ "$(req "$API/platform-access" "${D[@]}")" = 200 ] && [ "$(body | jq .admin)" = false ] || fail "access merchant $(body)"
+[ "$(req "$API/platform-access" "${A[@]}")" = 200 ] && [ "$(body | jq .admin)" = true ] || fail "access admin $(body)"
 [ "$(req "$P/stats" "${A[@]}")" = 200 ] && [ "$(body | jq '.stores >= 1 and .pages >= 0 and (has("orders") | not)')" = true ] || fail "stats $(body)"
 
 # lock / unlock a store

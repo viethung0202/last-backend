@@ -13,6 +13,7 @@ const errors = []
 p.on('pageerror', (e) => errors.push('pageerror: ' + e.message))
 p.on('console', (m) => m.type() === 'error' && errors.push('console: ' + m.text().slice(0, 200)))
 p.on('dialog', (d) => d.accept())
+p.on('response', (r) => r.status() >= 400 && errors.push(`http ${r.status()}: ${r.request().method()} ${r.url()}`))
 let n = 0
 async function step(name, fn) {
   n++

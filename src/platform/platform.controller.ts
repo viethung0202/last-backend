@@ -17,6 +17,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { CurrentUser } from '../auth/current-user.decorator';
 import { MerchantAuthGuard } from '../auth/merchant-auth.guard';
 import { AiService } from '../ai/ai.service';
 import { PageService } from '../page/page.service';
@@ -24,13 +25,26 @@ import { PrismaService } from '../prisma/prisma.service';
 
 // ponytail: platform admins are listed in env PLATFORM_ADMIN_EMAILS (comma-separated);
 // move to a User.role column if admins need to be managed from the UI.
+function isPlatformAdmin(email?: string) {
+  const admins = (process.env.PLATFORM_ADMIN_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
+  return !!email && admins.includes(email.toLowerCase());
+}
+
 @Injectable()
 export class PlatformAdminGuard implements CanActivate {
   canActivate(context: ExecutionContext) {
-    const email = context.switchToHttp().getRequest().user?.email?.toLowerCase();
-    const admins = (process.env.PLATFORM_ADMIN_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
-    if (!email || !admins.includes(email)) throw new ForbiddenException('Platform admin only');
+    if (!isPlatformAdmin(context.switchToHttp().getRequest().user?.email)) throw new ForbiddenException('Platform admin only');
     return true;
+  }
+}
+
+// The admin UI asks once whether to show the Platform link (200 either way, no 403 noise for merchants).
+@Controller('platform-access')
+@UseGuards(MerchantAuthGuard)
+export class PlatformAccessController {
+  @Get()
+  access(@CurrentUser() user: { email?: string }) {
+    return { admin: isPlatformAdmin(user?.email) };
   }
 }
 

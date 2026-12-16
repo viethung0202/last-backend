@@ -29,6 +29,8 @@ async function login(email) {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 } })
   p = await ctx.newPage()
   p.on('pageerror', (e) => errors.push('pageerror: ' + e.message))
+  // 409 on register = the admin account exists, the script then signs in
+  p.on('response', (r) => r.status() >= 400 && !(r.status() === 409 && r.url().endsWith('/auth/register')) && errors.push(`http ${r.status()}: ${r.request().method()} ${r.url()}`))
   p.on('dialog', (d) => d.accept())
   await p.goto(ADMIN)
   await p.getByRole('button', { name: 'Register' }).click()
@@ -58,7 +60,7 @@ await step('Platform admin khoá store', async () => {
 await step('Storefront báo tạm đóng cửa', async () => {
   const shop = await b.newPage()
   await shop.goto(SHOP)
-  await shop.getByText('This store is temporarily closed').waitFor({ timeout: 10000 })
+  await shop.getByText(/This store is temporarily closed|Cửa hàng đang tạm đóng cửa/).waitFor({ timeout: 10000 })
   await shop.screenshot({ path: `${OUT}/a02-closed.png` })
   await shop.close()
 })

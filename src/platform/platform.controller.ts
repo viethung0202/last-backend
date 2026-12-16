@@ -164,7 +164,8 @@ export class PlatformController {
     }
     if (body.thumbnailUrl !== undefined) {
       const url = body.thumbnailUrl?.trim() || null;
-      if (url && !/^https?:\/\//.test(url)) throw new BadRequestException('thumbnailUrl must be http(s)');
+      // http(s) or a picture shipped with the admin (/templates/3.jpg)
+      if (url && !/^(https?:\/\/|\/(?!\/))/.test(url)) throw new BadRequestException('thumbnailUrl must be http(s) or /path');
       out.thumbnailUrl = url;
     }
     if (body.data !== undefined || requireAll) {

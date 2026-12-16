@@ -1,4 +1,4 @@
-// Industry page templates (templates.json: 8 home pages, block order modelled on 30 real shop home pages, see
+// Industry page templates (templates.json: 16 home pages in Vietnamese + the same 16 in English, block order modelled on 30 real shop home pages, see
 // ai/eval/real_briefs.jsonl). Published, so merchants see them in "Add page". Matched by name: re-running updates them.
 // Usage (from backend/, .env loaded): node test/demo/seed-templates.mjs
 import { createRequire } from 'module'

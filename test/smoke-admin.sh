@@ -76,11 +76,13 @@ did=$(body | jq -r .id)
 [ "$(req "$API/stores/$OTHER/domains" "${stf[@]}" "${json[@]}" -d "{\"hostname\":\"shop$RUN.example.com\"}")" = 409 ] || fail "verified domain taken over"
 [ "$(req -X POST "$S/domains/$did/primary" "${own[@]}")" = 201 ] && [ "$(body | jq -r '.[0].id')" = "$did" ] || fail "set primary"
 [ "$(req "$API/stores/by-host/shop$RUN.example.com")" = 200 ] || fail "custom domain resolves"
+[ "$(req "$API/stores/by-host/www.shop$RUN.example.com")" = 200 ] && [ "$(body | jq -r .slug)" = "$slug" ] || fail "www twin resolves"
 old=$(req "$S/domains" "${stf[@]}" >/dev/null; body | jq -r ".[] | select(.id!=\"$did\") | .id")
 [ "$(req -X DELETE "$S/domains/$did" "${own[@]}")" = 400 ] || fail "deleted primary"
 [ "$(req -X DELETE "$S/domains/$old" "${own[@]}")" = 400 ] || fail "deleted platform subdomain"
 [ "$(req "$S/domains" "${own[@]}" "${json[@]}" -d "{\"hostname\":\"pending$RUN.example.com\"}")" = 201 ] || fail "add pending"; pid=$(body | jq -r .id)
 [ "$(req "$S")" = 200 ] && [ "$(body | jq '[.domains[] | select(.verifiedAt == null)] | length')" = 0 ] || fail "public store lists pending domains"
+[ "$(req "$API/stores/by-host/www.pending$RUN.example.com")" = 404 ] || fail "www twin of a pending domain resolves"
 [ "$(req "$API/stores/by-host/shop$RUN.example.com")" = 200 ] && [ "$(body | jq '.domains | length')" = 2 ] || fail "by-host lists pending domains"
 req -X DELETE "$S/domains/$pid" "${own[@]}" >/dev/null
 [ "$(req -X POST "$S/domains/$old/primary" "${own[@]}")" = 201 ] || fail "platform subdomain back to primary"

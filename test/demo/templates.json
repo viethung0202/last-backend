@@ -3,7 +3,7 @@
   "name": "Quán cà phê ấm áp",
   "description": "Câu chuyện quán, sản phẩm bán chạy, cam kết và bản đồ đến quán.",
   "category": "cafe",
-  "thumbnailUrl": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=600&q=80&auto=format&fit=crop",
+  "thumbnailUrl": "/templates/0.jpg",
   "data": {
    "root": {
     "props": {
@@ -124,7 +124,7 @@
   "name": "Mỹ phẩm thanh lịch",
   "description": "Danh mục, sản phẩm bán chạy, cam kết chính hãng, đánh giá và câu hỏi thường gặp.",
   "category": "beauty",
-  "thumbnailUrl": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=600&q=80&auto=format&fit=crop",
+  "thumbnailUrl": "/templates/1.jpg",
   "data": {
    "root": {
     "props": {
@@ -249,7 +249,7 @@
   "name": "Thời trang cửa hàng",
   "description": "Danh mục, hàng mới, bán chạy, câu chuyện thương hiệu và chính sách mua hàng.",
   "category": "fashion",
-  "thumbnailUrl": "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=600&q=80&auto=format&fit=crop",
+  "thumbnailUrl": "/templates/2.jpg",
   "data": {
    "root": {
     "props": {
@@ -353,7 +353,7 @@
   "name": "Trang sức sang trọng",
   "description": "Giới thiệu thương hiệu, dịch vụ hậu mãi, sản phẩm nổi bật và cảm nhận khách hàng.",
   "category": "jewelry",
-  "thumbnailUrl": "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=600&q=80&auto=format&fit=crop",
+  "thumbnailUrl": "/templates/3.jpg",
   "data": {
    "root": {
     "props": {
@@ -455,7 +455,7 @@
   "name": "Nhà sách",
   "description": "Giới thiệu nhà sách, danh mục, sách mới, sách bán chạy và cảm nhận độc giả.",
   "category": "books",
-  "thumbnailUrl": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=600&q=80&auto=format&fit=crop",
+  "thumbnailUrl": "/templates/4.jpg",
   "data": {
    "root": {
     "props": {
@@ -550,7 +550,7 @@
   "name": "Đồ công nghệ",
   "description": "Ưu đãi, danh mục, sản phẩm nổi bật, bảo hành và vài con số về cửa hàng.",
   "category": "tech",
-  "thumbnailUrl": "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=600&q=80&auto=format&fit=crop",
+  "thumbnailUrl": "/templates/5.jpg",
   "data": {
    "root": {
     "props": {
@@ -666,7 +666,7 @@
   "name": "Nội thất tối giản",
   "description": "Danh mục, sản phẩm, showroom, cam kết và bản đồ showroom.",
   "category": "home",
-  "thumbnailUrl": "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=600&q=80&auto=format&fit=crop",
+  "thumbnailUrl": "/templates/6.jpg",
   "data": {
    "root": {
     "props": {
@@ -761,7 +761,7 @@
   "name": "Thể thao năng động",
   "description": "Danh mục theo môn, sản phẩm mới, bán chạy, câu chuyện và cam kết.",
   "category": "sport",
-  "thumbnailUrl": "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=600&q=80&auto=format&fit=crop",
+  "thumbnailUrl": "/templates/7.jpg",
   "data": {
    "root": {
     "props": {
@@ -856,7 +856,7 @@
   "name": "Thực phẩm sạch",
   "description": "Danh mục, sản phẩm tươi mỗi ngày, câu chuyện nông trại, cam kết nguồn gốc và đánh giá.",
   "category": "food",
-  "thumbnailUrl": "https://images.unsplash.com/photo-1488459716781-31db52582fe9?w=600&q=80&auto=format&fit=crop",
+  "thumbnailUrl": "/templates/8.jpg",
   "data": {
    "root": {
     "props": {
@@ -975,7 +975,7 @@
   "name": "Đặc sản vùng miền",
   "description": "Câu chuyện vùng đất, sản phẩm đặc sản, quà biếu, cách bảo quản và địa chỉ cửa hàng.",
   "category": "local",
-  "thumbnailUrl": "https://images.unsplash.com/photo-1559847844-5315695dadae?w=600&q=80&auto=format&fit=crop",
+  "thumbnailUrl": "/templates/9.jpg",
   "data": {
    "root": {
     "props": {
@@ -1079,7 +1079,7 @@
   "name": "Đồ thủ công & quà tặng",
   "description": "Danh mục, sản phẩm làm tay, xưởng của chúng tôi, dịch vụ gói quà và cảm nhận khách hàng.",
   "category": "handmade",
-  "thumbnailUrl": "https://images.unsplash.com/photo-1452860606245-08befc0ff44b?w=600&q=80&auto=format&fit=crop",
+  "thumbnailUrl": "/templates/10.jpg",
   "data": {
    "root": {
     "props": {
@@ -1189,7 +1189,7 @@
   "name": "Tiệm hoa tươi",
   "description": "Hoa theo dịp, mẫu bán chạy, giao nhanh, câu hỏi thường gặp.",
   "category": "flowers",
-  "thumbnailUrl": "https://images.unsplash.com/photo-1487070183336-b863922373d4?w=600&q=80&auto=format&fit=crop",
+  "thumbnailUrl": "/templates/11.jpg",
   "data": {
    "root": {
     "props": {
@@ -1288,7 +1288,7 @@
   "name": "Mẹ & bé",
   "description": "Danh mục, sản phẩm cho bé, cam kết an toàn, chia sẻ của các mẹ và câu hỏi thường gặp.",
   "category": "kids",
-  "thumbnailUrl": "https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=600&q=80&auto=format&fit=crop",
+  "thumbnailUrl": "/templates/12.jpg",
   "data": {
    "root": {
     "props": {
@@ -1413,7 +1413,7 @@
   "name": "Thú cưng",
   "description": "Dịch vụ, khuyến mãi, danh mục, sản phẩm cho chó mèo và đánh giá.",
   "category": "pet",
-  "thumbnailUrl": "https://images.unsplash.com/photo-1450778869180-41d0601e046e?w=600&q=80&auto=format&fit=crop",
+  "thumbnailUrl": "/templates/13.jpg",
   "data": {
    "root": {
     "props": {
@@ -1521,7 +1521,7 @@
   "name": "Gia dụng & điện máy",
   "description": "Ưu đãi trả góp, danh mục, sản phẩm nổi bật, bảo hành và con số về cửa hàng.",
   "category": "household",
-  "thumbnailUrl": "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=600&q=80&auto=format&fit=crop",
+  "thumbnailUrl": "/templates/14.jpg",
   "data": {
    "root": {
     "props": {
@@ -1637,7 +1637,7 @@
   "name": "Ô tô, xe máy & phụ tùng",
   "description": "Danh mục, phụ tùng bán chạy, dịch vụ lắp đặt, câu hỏi thường gặp và địa chỉ garage.",
   "category": "auto",
-  "thumbnailUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=600&q=80&auto=format&fit=crop",
+  "thumbnailUrl": "/templates/15.jpg",
   "data": {
    "root": {
     "props": {
@@ -1738,6 +1738,1752 @@
       "title": "Ghé garage",
       "address": "Quận 7, TP.HCM",
       "text": "Mở cửa 8:00 - 18:00, cả Chủ nhật.",
+      "height": "medium",
+      "id": "Map-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Cozy coffee shop",
+  "description": "Our story, best sellers, promises and a map to the shop.",
+  "category": "cafe",
+  "thumbnailUrl": "/templates/16.jpg",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "rustic",
+     "palette": "warm",
+     "font": "serif"
+    }
+   },
+   "content": [
+    {
+     "type": "Banner",
+     "props": {
+      "text": "10% off your first order",
+      "link": "#/collections/all",
+      "tone": "accent",
+      "id": "Banner-1"
+     }
+    },
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Coffee roasted every morning",
+      "subtitle": "Hand-picked beans from the Central Highlands, roasted in our small workshop.",
+      "buttonLabel": "See products",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=1600&q=80&auto=format&fit=crop",
+      "title": "Our story",
+      "text": "It started with one small roaster. We pick every batch of beans and roast it just enough to keep its natural flavour.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "left",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Best sellers",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Why choose us",
+      "items": [
+       {
+        "icon": "🌱",
+        "title": "Clean beans",
+        "text": "No added flavourings."
+       },
+       {
+        "icon": "🔥",
+        "title": "Freshly roasted",
+        "text": "Roasted in small batches every week."
+       },
+       {
+        "icon": "🚚",
+        "title": "Fast delivery",
+        "text": "1-2 days in the city, 3-5 days nationwide."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "Testimonials",
+     "props": {
+      "title": "What customers say",
+      "items": [
+       {
+        "quote": "Carefully packed and on time. I'll be back.",
+        "name": "Emma",
+        "role": "Hanoi"
+       },
+       {
+        "quote": "Just like the photos, and really helpful advice.",
+        "name": "James",
+        "role": "Ho Chi Minh City"
+       },
+       {
+        "quote": "My third order, and the quality is always the same.",
+        "name": "Sophie",
+        "role": "Da Nang"
+       }
+      ],
+      "columns": 3,
+      "id": "Testimonials-1"
+     }
+    },
+    {
+     "type": "Map",
+     "props": {
+      "title": "Visit us",
+      "address": "District 1, Ho Chi Minh City",
+      "text": "Open 7am - 10pm every day.",
+      "height": "medium",
+      "id": "Map-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Elegant beauty",
+  "description": "Categories, best sellers, an authenticity promise, reviews and FAQ.",
+  "category": "beauty",
+  "thumbnailUrl": "/templates/17.jpg",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "elegant",
+     "palette": "floral",
+     "font": "serif"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Healthy skin, confident every day",
+      "subtitle": "Authentic cosmetics, chosen for Asian skin.",
+      "buttonLabel": "See products",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Categories",
+      "columns": 3,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Best sellers",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Our promise",
+      "items": [
+       {
+        "icon": "✅",
+        "title": "100% authentic",
+        "text": "Invoices and a clear origin for every item."
+       },
+       {
+        "icon": "💬",
+        "title": "Free advice",
+        "text": "Find products for your skin type."
+       },
+       {
+        "icon": "🚚",
+        "title": "Fast delivery",
+        "text": "1-2 days in the city, 3-5 days nationwide."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "New arrivals",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-2"
+     }
+    },
+    {
+     "type": "Testimonials",
+     "props": {
+      "title": "Customer stories",
+      "items": [
+       {
+        "quote": "Carefully packed and on time. I'll be back.",
+        "name": "Emma",
+        "role": "Hanoi"
+       },
+       {
+        "quote": "Just like the photos, and really helpful advice.",
+        "name": "James",
+        "role": "Ho Chi Minh City"
+       },
+       {
+        "quote": "My third order, and the quality is always the same.",
+        "name": "Sophie",
+        "role": "Da Nang"
+       }
+      ],
+      "columns": 3,
+      "id": "Testimonials-1"
+     }
+    },
+    {
+     "type": "FAQ",
+     "props": {
+      "title": "Frequently asked questions",
+      "items": [
+       {
+        "question": "How do I know a product is authentic?",
+        "answer": "Every product has a seal and an import invoice, and you can check it before you accept the parcel."
+       },
+       {
+        "question": "How long does delivery take?",
+        "answer": "1-2 days in the city, 3-5 days to other provinces."
+       }
+      ],
+      "id": "FAQ-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Fashion boutique",
+  "description": "Categories, new arrivals, best sellers, brand story and shopping policies.",
+  "category": "fashion",
+  "thumbnailUrl": "/templates/18.jpg",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "bold",
+     "palette": "default",
+     "font": "sans"
+    }
+   },
+   "content": [
+    {
+     "type": "Banner",
+     "props": {
+      "text": "Free shipping on orders over $50",
+      "link": "#/collections/all",
+      "tone": "dark",
+      "id": "Banner-1"
+     }
+    },
+    {
+     "type": "Hero",
+     "props": {
+      "title": "The new collection",
+      "subtitle": "Easy-to-wear, easy-to-match pieces for every day.",
+      "buttonLabel": "Shop now",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Shop by category",
+      "columns": 4,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "New arrivals",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Best sellers",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-2"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&q=80&auto=format&fit=crop",
+      "title": "About us",
+      "text": "Every piece is sewn in our small workshop, with care for fabric and fit.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "right",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Shop with confidence",
+      "items": [
+       {
+        "icon": "🚚",
+        "title": "Fast delivery",
+        "text": "1-2 days in the city, 3-5 days nationwide."
+       },
+       {
+        "icon": "↩️",
+        "title": "7-day returns",
+        "text": "Swap size or style if the item is unworn."
+       },
+       {
+        "icon": "💳",
+        "title": "Flexible payment",
+        "text": "Bank transfer or cash on delivery."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Luxury jewellery",
+  "description": "Brand story, after-sales services, featured products and reviews.",
+  "category": "jewelry",
+  "thumbnailUrl": "/templates/19.jpg",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "elegant",
+     "palette": "luxury",
+     "font": "serif"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Jewellery for moments to remember",
+      "subtitle": "Refined designs, made by hand.",
+      "buttonLabel": "Explore",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "left",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=1600&q=80&auto=format&fit=crop",
+      "title": "Our story",
+      "text": "Every piece is finished by hand by our jewellers and checked carefully before it reaches you.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "left",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Our services",
+      "items": [
+       {
+        "icon": "✨",
+        "title": "Free polishing",
+        "text": "Lifetime polishing for every piece."
+       },
+       {
+        "icon": "🛡️",
+        "title": "12-month warranty",
+        "text": "Free repairs and clasp replacement."
+       },
+       {
+        "icon": "🎁",
+        "title": "Gift wrapping",
+        "text": "Free box and card."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Featured products",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "Testimonials",
+     "props": {
+      "title": "What customers say",
+      "items": [
+       {
+        "quote": "Carefully packed and on time. I'll be back.",
+        "name": "Emma",
+        "role": "Hanoi"
+       },
+       {
+        "quote": "Just like the photos, and really helpful advice.",
+        "name": "James",
+        "role": "Ho Chi Minh City"
+       },
+       {
+        "quote": "My third order, and the quality is always the same.",
+        "name": "Sophie",
+        "role": "Da Nang"
+       }
+      ],
+      "columns": 3,
+      "id": "Testimonials-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Bookshop",
+  "description": "About the shop, genres, new books, best sellers and reader reviews.",
+  "category": "books",
+  "thumbnailUrl": "/templates/20.jpg",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "editorial",
+     "palette": "default",
+     "font": "serif"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Every book is a journey",
+      "subtitle": "Great books, chosen for every age.",
+      "buttonLabel": "Find a book",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=1600&q=80&auto=format&fit=crop",
+      "title": "About the shop",
+      "text": "We choose every title, from fiction to self-help, so you can easily find the right book for you.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "left",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Genres",
+      "columns": 4,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "New books",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Best sellers",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-2"
+     }
+    },
+    {
+     "type": "Testimonials",
+     "props": {
+      "title": "Readers say",
+      "items": [
+       {
+        "quote": "Carefully packed and on time. I'll be back.",
+        "name": "Emma",
+        "role": "Hanoi"
+       },
+       {
+        "quote": "Just like the photos, and really helpful advice.",
+        "name": "James",
+        "role": "Ho Chi Minh City"
+       },
+       {
+        "quote": "My third order, and the quality is always the same.",
+        "name": "Sophie",
+        "role": "Da Nang"
+       }
+      ],
+      "columns": 3,
+      "id": "Testimonials-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Tech store",
+  "description": "Offers, categories, featured products, warranty and a few numbers about the store.",
+  "category": "tech",
+  "thumbnailUrl": "/templates/21.jpg",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "minimal",
+     "palette": "cool",
+     "font": "sans"
+    }
+   },
+   "content": [
+    {
+     "type": "Banner",
+     "props": {
+      "text": "0% instalments on orders over $150",
+      "link": "#/collections/all",
+      "tone": "dark",
+      "id": "Banner-1"
+     }
+    },
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Genuine tech, great prices",
+      "subtitle": "Phones, accessories and smart devices.",
+      "buttonLabel": "Shop now",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=1600&q=80&auto=format&fit=crop",
+      "height": "medium",
+      "align": "left",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Categories",
+      "columns": 4,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Featured products",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Best-selling accessories",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-2"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Shop with confidence",
+      "items": [
+       {
+        "icon": "🛡️",
+        "title": "Official warranty",
+        "text": "Replaced within 30 days if faulty."
+       },
+       {
+        "icon": "🚚",
+        "title": "Fast delivery",
+        "text": "1-2 days in the city, 3-5 days nationwide."
+       },
+       {
+        "icon": "🔧",
+        "title": "Tech support",
+        "text": "Free setup and advice."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "Stats",
+     "props": {
+      "title": "",
+      "items": [
+       {
+        "value": 10,
+        "suffix": "+",
+        "label": "Years of experience"
+       },
+       {
+        "value": 50000,
+        "suffix": "+",
+        "label": "Customers"
+       },
+       {
+        "value": 98,
+        "suffix": "%",
+        "label": "Satisfied"
+       }
+      ],
+      "id": "Stats-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Minimal furniture",
+  "description": "Categories, products, showroom, promises and a showroom map.",
+  "category": "home",
+  "thumbnailUrl": "/templates/22.jpg",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "minimal",
+     "palette": "default",
+     "font": "sans"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Minimal living spaces",
+      "subtitle": "Durable, beautiful furniture for your home.",
+      "buttonLabel": "See products",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Rooms",
+      "columns": 3,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Featured products",
+      "collection": "all",
+      "limit": 8,
+      "columns": 3,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=1600&q=80&auto=format&fit=crop",
+      "title": "Visit the showroom",
+      "text": "Try the sofas, feel the materials and get layout advice for your space.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "right",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Our promise",
+      "items": [
+       {
+        "icon": "🚚",
+        "title": "Free delivery and assembly",
+        "text": "Within the city."
+       },
+       {
+        "icon": "🛡️",
+        "title": "2-year warranty",
+        "text": "Frame and mechanisms."
+       },
+       {
+        "icon": "📐",
+        "title": "Made to measure",
+        "text": "Choose colour and size."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "Map",
+     "props": {
+      "title": "Showroom",
+      "address": "Cau Giay, Hanoi",
+      "text": "Open 8:30am - 9pm.",
+      "height": "medium",
+      "id": "Map-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Active sports",
+  "description": "Shop by sport, new releases, best sellers, our story and promises.",
+  "category": "sport",
+  "thumbnailUrl": "/templates/23.jpg",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "bold",
+     "palette": "bold",
+     "font": "display"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Push your limits every day",
+      "subtitle": "Apparel and gear for running, gym and football.",
+      "buttonLabel": "Shop now",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "left",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "By sport",
+      "columns": 3,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Just launched",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=1600&q=80&auto=format&fit=crop",
+      "title": "Made to move",
+      "text": "Stretchy, breathable fabrics, tested by our own running team.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "left",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Best sellers",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-2"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Perks",
+      "items": [
+       {
+        "icon": "🚚",
+        "title": "Fast delivery",
+        "text": "1-2 days in the city, 3-5 days nationwide."
+       },
+       {
+        "icon": "↩️",
+        "title": "7-day returns",
+        "text": "Swap size or style if the item is unworn."
+       },
+       {
+        "icon": "🏃",
+        "title": "Size advice",
+        "text": "Send your measurements and we will pick the size."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Fresh organic food",
+  "description": "Categories, fresh produce every day, the farm story, an origin promise and reviews.",
+  "category": "food",
+  "thumbnailUrl": "/templates/24.jpg",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "organic",
+     "palette": "warm",
+     "font": "serif"
+    }
+   },
+   "content": [
+    {
+     "type": "Banner",
+     "props": {
+      "text": "Free shipping on orders over $30",
+      "link": "#/collections/all",
+      "tone": "accent",
+      "id": "Banner-1"
+     }
+    },
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Fresh vegetables every day",
+      "subtitle": "Harvested in the morning, delivered to your door the same day.",
+      "buttonLabel": "Start shopping",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1488459716781-31db52582fe9?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Categories",
+      "columns": 4,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Fresh today",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1542838132-92c53300491e?w=1600&q=80&auto=format&fit=crop",
+      "title": "From farm to table",
+      "text": "We work directly with family farms, grow without pesticides and check every batch.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "right",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Our promise",
+      "items": [
+       {
+        "icon": "🌱",
+        "title": "Clear origin",
+        "text": "Every product says where it was grown."
+       },
+       {
+        "icon": "❄️",
+        "title": "Kept cold in transit",
+        "text": "Insulated boxes for fresh produce."
+       },
+       {
+        "icon": "↩️",
+        "title": "Damaged? We replace it",
+        "text": "Tell us within 24 hours for a free replacement."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "Testimonials",
+     "props": {
+      "title": "What customers say",
+      "items": [
+       {
+        "quote": "Carefully packed and on time. I'll be back.",
+        "name": "Emma",
+        "role": "Hanoi"
+       },
+       {
+        "quote": "Just like the photos, and really helpful advice.",
+        "name": "James",
+        "role": "Ho Chi Minh City"
+       },
+       {
+        "quote": "My third order, and the quality is always the same.",
+        "name": "Sophie",
+        "role": "Da Nang"
+       }
+      ],
+      "columns": 3,
+      "id": "Testimonials-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Regional specialties",
+  "description": "The story of the region, specialties, gifts, storage tips and the shop address.",
+  "category": "local",
+  "thumbnailUrl": "/templates/25.jpg",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "classic",
+     "palette": "warm",
+     "font": "serif"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Flavours from home",
+      "subtitle": "Traditional flavours, made from family recipes.",
+      "buttonLabel": "See specialties",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1559847844-5315695dadae?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "left",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=1600&q=80&auto=format&fit=crop",
+      "title": "Our story",
+      "text": "From our small family kitchen, every specialty is still made by hand the way our grandmother and mother made it.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "left",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Best-selling specialties",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Gifts",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-2"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Why choose us",
+      "items": [
+       {
+        "icon": "🏡",
+        "title": "Handmade",
+        "text": "No preservatives."
+       },
+       {
+        "icon": "🎁",
+        "title": "Gift boxed",
+        "text": "Ready to give."
+       },
+       {
+        "icon": "🚚",
+        "title": "Fast delivery",
+        "text": "1-2 days in the city, 3-5 days nationwide."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "FAQ",
+     "props": {
+      "title": "Frequently asked questions",
+      "items": [
+       {
+        "question": "How long does it keep?",
+        "answer": "1 to 3 months depending on the item; see the label."
+       },
+       {
+        "question": "Do you deliver outside the city?",
+        "answer": "Yes, nationwide in 2-4 days."
+       }
+      ],
+      "id": "FAQ-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Handmade gifts",
+  "description": "Categories, handmade products, our workshop, gift services and reviews.",
+  "category": "handmade",
+  "thumbnailUrl": "/templates/26.jpg",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "rustic",
+     "palette": "warm",
+     "font": "serif"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Made by hand, given with heart",
+      "subtitle": "Handmade gifts, each one unique.",
+      "buttonLabel": "Find a gift",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1452860606245-08befc0ff44b?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Gift categories",
+      "columns": 3,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Just made",
+      "collection": "all",
+      "limit": 8,
+      "columns": 3,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=1600&q=80&auto=format&fit=crop",
+      "title": "Inside our workshop",
+      "text": "Every piece passes through a maker's hands from choosing the materials to the last detail, so no two are exactly alike.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "right",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Services",
+      "items": [
+       {
+        "icon": "🎁",
+        "title": "Free gift wrapping",
+        "text": "With a handwritten card."
+       },
+       {
+        "icon": "✍️",
+        "title": "Custom engraving",
+        "text": "Add a personal message."
+       },
+       {
+        "icon": "🚚",
+        "title": "Fast delivery",
+        "text": "1-2 days in the city, 3-5 days nationwide."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "Testimonials",
+     "props": {
+      "title": "What customers say",
+      "items": [
+       {
+        "quote": "Carefully packed and on time. I'll be back.",
+        "name": "Emma",
+        "role": "Hanoi"
+       },
+       {
+        "quote": "Just like the photos, and really helpful advice.",
+        "name": "James",
+        "role": "Ho Chi Minh City"
+       },
+       {
+        "quote": "My third order, and the quality is always the same.",
+        "name": "Sophie",
+        "role": "Da Nang"
+       }
+      ],
+      "columns": 3,
+      "id": "Testimonials-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Flower shop",
+  "description": "Flowers by occasion, popular bouquets, fast delivery, FAQ.",
+  "category": "flowers",
+  "thumbnailUrl": "/templates/27.jpg",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "organic",
+     "palette": "floral",
+     "font": "serif"
+    }
+   },
+   "content": [
+    {
+     "type": "Banner",
+     "props": {
+      "text": "Flowers delivered within 2 hours in the city",
+      "link": "#/collections/all",
+      "tone": "accent",
+      "id": "Banner-1"
+     }
+    },
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Fresh flowers for every occasion",
+      "subtitle": "Bouquets arranged the same day and handed to the recipient.",
+      "buttonLabel": "Order flowers",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1487070183336-b863922373d4?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "By occasion",
+      "columns": 4,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Most popular",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Our promise",
+      "items": [
+       {
+        "icon": "🌷",
+        "title": "Fresh the same day",
+        "text": "New flowers every morning."
+       },
+       {
+        "icon": "📸",
+        "title": "Photo before delivery",
+        "text": "See the real bouquet first."
+       },
+       {
+        "icon": "💌",
+        "title": "Free card",
+        "text": "With the message you choose."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "FAQ",
+     "props": {
+      "title": "Frequently asked questions",
+      "items": [
+       {
+        "question": "How early should I order?",
+        "answer": "2-3 hours ahead, or a day ahead on holidays."
+       },
+       {
+        "question": "Can you deliver at a set time?",
+        "answer": "Yes, pick a time slot when you order."
+       }
+      ],
+      "id": "FAQ-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Mother & baby",
+  "description": "Categories, baby products, a safety promise, parents' reviews and FAQ.",
+  "category": "kids",
+  "thumbnailUrl": "/templates/28.jpg",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "playful",
+     "palette": "youthful",
+     "font": "display"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Happy, healthy growing up",
+      "subtitle": "Safe toys, clothes and essentials for little ones.",
+      "buttonLabel": "Shop for baby",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "By age",
+      "columns": 4,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Best sellers",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Peace of mind for parents",
+      "items": [
+       {
+        "icon": "✅",
+        "title": "Safe materials",
+        "text": "Meets standards for young children."
+       },
+       {
+        "icon": "🚚",
+        "title": "Fast delivery",
+        "text": "Same day in the city."
+       },
+       {
+        "icon": "↩️",
+        "title": "7-day returns",
+        "text": "Swap size or style if the item is unworn."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "New arrivals",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-2"
+     }
+    },
+    {
+     "type": "Testimonials",
+     "props": {
+      "title": "Parents say",
+      "items": [
+       {
+        "quote": "Carefully packed and on time. I'll be back.",
+        "name": "Emma",
+        "role": "Hanoi"
+       },
+       {
+        "quote": "Just like the photos, and really helpful advice.",
+        "name": "James",
+        "role": "Ho Chi Minh City"
+       },
+       {
+        "quote": "My third order, and the quality is always the same.",
+        "name": "Sophie",
+        "role": "Da Nang"
+       }
+      ],
+      "columns": 3,
+      "id": "Testimonials-1"
+     }
+    },
+    {
+     "type": "FAQ",
+     "props": {
+      "title": "Frequently asked questions",
+      "items": [
+       {
+        "question": "How do I choose the right size?",
+        "answer": "Each product has a size chart by weight, or message us for advice."
+       },
+       {
+        "question": "Are the toys suitable for under-3s?",
+        "answer": "Every product shows its recommended age."
+       }
+      ],
+      "id": "FAQ-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Pet shop",
+  "description": "Services, deals, categories, products for dogs and cats, and reviews.",
+  "category": "pet",
+  "thumbnailUrl": "/templates/29.jpg",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "playful",
+     "palette": "youthful",
+     "font": "display"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Everything for your best friend",
+      "subtitle": "Food, accessories and toys for dogs and cats.",
+      "buttonLabel": "Shop now",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1450778869180-41d0601e046e?w=1600&q=80&auto=format&fit=crop",
+      "height": "large",
+      "align": "center",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Services",
+      "items": [
+       {
+        "icon": "🚚",
+        "title": "2-hour delivery",
+        "text": "Within the city."
+       },
+       {
+        "icon": "🩺",
+        "title": "Nutrition advice",
+        "text": "Food chosen for breed and age."
+       },
+       {
+        "icon": "🎁",
+        "title": "Earn points for gifts",
+        "text": "Every order earns points."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Deals",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Categories",
+      "columns": 4,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Best sellers",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-2"
+     }
+    },
+    {
+     "type": "Testimonials",
+     "props": {
+      "title": "Pet parents say",
+      "items": [
+       {
+        "quote": "Carefully packed and on time. I'll be back.",
+        "name": "Emma",
+        "role": "Hanoi"
+       },
+       {
+        "quote": "Just like the photos, and really helpful advice.",
+        "name": "James",
+        "role": "Ho Chi Minh City"
+       },
+       {
+        "quote": "My third order, and the quality is always the same.",
+        "name": "Sophie",
+        "role": "Da Nang"
+       }
+      ],
+      "columns": 3,
+      "id": "Testimonials-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Home appliances",
+  "description": "Instalment offers, categories, featured products, warranty and store numbers.",
+  "category": "household",
+  "thumbnailUrl": "/templates/30.jpg",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "minimal",
+     "palette": "cool",
+     "font": "sans"
+    }
+   },
+   "content": [
+    {
+     "type": "Banner",
+     "props": {
+      "text": "0% instalments - free delivery and installation in the city",
+      "link": "#/collections/all",
+      "tone": "dark",
+      "id": "Banner-1"
+     }
+    },
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Comfort for every kitchen",
+      "subtitle": "Genuine household goods and appliances.",
+      "buttonLabel": "See products",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=1600&q=80&auto=format&fit=crop",
+      "height": "medium",
+      "align": "left",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Categories",
+      "columns": 4,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Best sellers",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Kitchen appliances",
+      "collection": "all",
+      "limit": 4,
+      "columns": 4,
+      "id": "ProductGrid-2"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Shop with confidence",
+      "items": [
+       {
+        "icon": "🛡️",
+        "title": "Official warranty",
+        "text": "Up to 24 months."
+       },
+       {
+        "icon": "🔧",
+        "title": "Home installation",
+        "text": "By our own technicians."
+       },
+       {
+        "icon": "↩️",
+        "title": "15-day returns",
+        "text": "For manufacturer faults."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "Stats",
+     "props": {
+      "title": "",
+      "items": [
+       {
+        "value": 15,
+        "suffix": "+",
+        "label": "Years in business"
+       },
+       {
+        "value": 100000,
+        "suffix": "+",
+        "label": "Orders delivered"
+       },
+       {
+        "value": 63,
+        "suffix": "",
+        "label": "Provinces"
+       }
+      ],
+      "id": "Stats-1"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "name": "Car & motorbike parts",
+  "description": "Categories, best-selling parts, fitting service, FAQ and the garage address.",
+  "category": "auto",
+  "thumbnailUrl": "/templates/31.jpg",
+  "data": {
+   "root": {
+    "props": {
+     "designStyle": "bold",
+     "palette": "cool",
+     "font": "sans"
+    }
+   },
+   "content": [
+    {
+     "type": "Hero",
+     "props": {
+      "title": "Genuine parts, careful fitting",
+      "subtitle": "Accessories and parts for cars and motorbikes.",
+      "buttonLabel": "Find parts",
+      "buttonLink": "#/collections/all",
+      "imageUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1600&q=80&auto=format&fit=crop",
+      "height": "medium",
+      "align": "left",
+      "id": "Hero-1"
+     }
+    },
+    {
+     "type": "CollectionList",
+     "props": {
+      "title": "Categories",
+      "columns": 4,
+      "id": "CollectionList-1"
+     }
+    },
+    {
+     "type": "ProductGrid",
+     "props": {
+      "title": "Best sellers",
+      "collection": "all",
+      "limit": 8,
+      "columns": 4,
+      "id": "ProductGrid-1"
+     }
+    },
+    {
+     "type": "ImageWithText",
+     "props": {
+      "imageUrl": "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?w=1600&q=80&auto=format&fit=crop",
+      "title": "Our garage",
+      "text": "Our experienced mechanics check and fit parts right at the garage.",
+      "buttonLabel": "",
+      "buttonLink": "",
+      "imagePosition": "left",
+      "id": "ImageWithText-1"
+     }
+    },
+    {
+     "type": "Features",
+     "props": {
+      "title": "Services",
+      "items": [
+       {
+        "icon": "🔧",
+        "title": "Free fitting",
+        "text": "When you buy parts from us."
+       },
+       {
+        "icon": "🛡️",
+        "title": "6-12 month warranty",
+        "text": "Depending on the part."
+       },
+       {
+        "icon": "📞",
+        "title": "The right part for your model",
+        "text": "Tell us your vehicle and we will find it."
+       }
+      ],
+      "columns": 3,
+      "id": "Features-1"
+     }
+    },
+    {
+     "type": "FAQ",
+     "props": {
+      "title": "Frequently asked questions",
+      "items": [
+       {
+        "question": "How do I know a part fits my vehicle?",
+        "answer": "Send us the model and year, and we check before shipping."
+       },
+       {
+        "question": "Do you fit parts at home?",
+        "answer": "Yes, within the city for a small fee."
+       }
+      ],
+      "id": "FAQ-1"
+     }
+    },
+    {
+     "type": "Map",
+     "props": {
+      "title": "Visit the garage",
+      "address": "District 7, Ho Chi Minh City",
+      "text": "Open 8am - 6pm, Sundays too.",
       "height": "medium",
       "id": "Map-1"
      }

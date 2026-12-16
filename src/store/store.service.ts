@@ -250,12 +250,16 @@ export class StoreService {
     return this.prisma.store.findUnique({ where: { slug }, include: { domains: { where: { verifiedAt: { not: null } } } } });
   }
 
+  // www.<host> and <host> are one site to shoppers: a verified domain also answers for its www/apex twin.
+  // An exact match wins, so two stores holding the two names each keep their own.
   async findByHostname(hostname: string) {
-    const domain = await this.prisma.storeDomain.findFirst({
-      where: { hostname: hostname.trim().toLowerCase(), verifiedAt: { not: null } },
+    const host = hostname.trim().toLowerCase();
+    const twin = host.startsWith('www.') ? host.slice(4) : `www.${host}`;
+    const domains = await this.prisma.storeDomain.findMany({
+      where: { hostname: { in: [host, twin] }, verifiedAt: { not: null } },
       include: { store: { include: { domains: { where: { verifiedAt: { not: null } } } } } },
     });
-    return domain?.store ?? null;
+    return (domains.find((d) => d.hostname === host) ?? domains[0])?.store ?? null;
   }
 }
 

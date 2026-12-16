@@ -45,7 +45,7 @@ await step('Tạo store VND', async () => {
   await p.getByPlaceholder('hula-demo').fill(state.slug)
   await p.getByLabel('Currency').selectOption('VND')
   await p.getByRole('button', { name: 'Create store' }).click()
-  await p.getByRole('link', { name: 'Online Store' }).waitFor()
+  await p.getByRole('link', { name: 'Page Builder' }).waitFor()
 })
 await step('Tạo collection', async () => {
   await p.goto(ADMIN + '#/collections')
@@ -68,7 +68,6 @@ for (const [title, price] of [['Arabica Cầu Đất 250g', '185000'], ['Robusta
 }
 await step('AI sinh trang chủ từ brief', async () => {
   await p.goto(ADMIN + '#/pages')
-  await p.getByText('Generate a page with AI').waitFor()
   await p.getByPlaceholder(/Home page for a coffee/).fill('Trang chủ cho tiệm cà phê Mộc Coffee, phong cách ấm áp, có banner "Giảm 10% cho đơn đầu tiên", giới thiệu câu chuyện quán và lưới sản phẩm Cà phê hạt')
   await p.getByRole('button', { name: 'Generate', exact: true }).click()
   await p.getByRole('button', { name: /Use as home page|Create page from result/ }).first().waitFor({ timeout: 60000 })
@@ -77,12 +76,50 @@ await step('Tạo trang từ kết quả và mở editor', async () => {
   await p.getByRole('button', { name: /Use as home page|Create page from result/ }).first().click()
   await p.waitForURL(/#\/pages\/.+/)
   await p.getByRole('button', { name: 'Publish' }).waitFor({ timeout: 20000 })
+  // first visit: the editor tour
+  await p.getByRole('button', { name: 'Skip' }).click({ timeout: 5000 }).catch(() => {})
 })
 await step('Publish', async () => {
   await p.getByRole('button', { name: 'Publish' }).click()
   await p.waitForTimeout(2000)
-  await p.goto(ADMIN + '#/pages')
+  await p.goto(ADMIN + '#/pagelist')
   await p.getByRole('row', { name: /Home/ }).getByText(/Published v1/).waitFor()
+})
+// Template picker: a new page from a platform template (cards of the admin's language first)
+await step('Trang mới từ template', async () => {
+  await p.goto(ADMIN + '#/pagelist')
+  await p.getByLabel('New page title').fill('About')
+  await p.getByRole('radio', { name: /Cozy coffee shop/ }).click()
+  await p.getByRole('button', { name: 'Add page' }).click()
+  await p.waitForURL(/#\/pages\/.+/)
+  await p.frameLocator('#preview-frame').getByText('Coffee roasted every morning').waitFor({ timeout: 20000 })
+})
+// Section AI in the editor, real model when the ai-service runs AI_BACKEND=llama (each call up to a minute on CPU)
+const canvas = p.frameLocator('#preview-frame')
+const ai = p.locator('.ai-section >> visible=true') // the section AI box above the block fields
+const writing = async (click) => {
+  await click()
+  await ai.getByText(/^Writing…/).first().waitFor()
+  await ai.getByText(/^Writing…/).first().waitFor({ state: 'hidden', timeout: 180000 })
+}
+await step('Tạo bằng AI: khối FAQ mới', async () => {
+  await ai.getByLabel('Section type').selectOption('FAQ')
+  await ai.getByPlaceholder(/Summer sale/).fill('Quán cà phê Mộc: hỏi về giờ mở cửa, giao hàng và cách bảo quản cà phê hạt')
+  await writing(() => ai.getByRole('button', { name: 'Create with AI' }).click())
+  await p.getByText('Section added at the end of the page').waitFor()
+  await canvas.locator('[data-puck-component^="FAQ-"]').first().waitFor({ state: 'attached' }) // the template has no FAQ
+})
+await step('Viết lại bằng AI: Hero', async () => {
+  await canvas.getByText('Coffee roasted every morning').click()
+  await ai.getByRole('button', { name: 'Rewrite with AI' }).waitFor()
+  await ai.getByPlaceholder(/Optional: what to change/).fill('ấm áp hơn, nhắc giao hàng miễn phí')
+  await writing(() => ai.getByRole('button', { name: 'Rewrite with AI' }).click())
+  await p.getByText(/Section rewritten/).first().waitFor()
+  if (await canvas.getByText('Coffee roasted every morning').count()) throw new Error('Hero heading unchanged')
+})
+await step('Nút nhanh AI: Shorter', async () => {
+  await writing(() => ai.getByRole('button', { name: 'Shorter' }).click())
+  await p.getByText(/Section rewritten/).first().waitFor()
 })
 fs.writeFileSync(`${OUT}/state.json`, JSON.stringify(state))
 console.log(JSON.stringify(state), errors.length ? '\n' + errors.join('\n') : '')

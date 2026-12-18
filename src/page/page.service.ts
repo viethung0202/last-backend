@@ -13,6 +13,7 @@ export const SECTION_TYPES = [
   'ImageWithText',
   'RichText',
   'ProductGrid',
+  'FeaturedProduct',
   'CollectionList',
   'Banner',
   'Spacer',
@@ -54,7 +55,7 @@ const LOOK_KEYS = ['designStyle', 'palette', 'font'];
 const SLOTS: Record<string, string[]> = { Columns: ['items'], Row: ['c1', 'c2', 'c3', 'c4'], Sidebar: ['main', 'side'] };
 const NESTED_TYPES = ['Card', 'RichText', 'Banner', 'Heading', 'Button', 'Image', 'Divider', 'Spacer', 'Video'];
 // Sidebar's main column and every Row column also take content sections (sections.tsx SIDEBAR_MAIN_TYPES)
-const SIDEBAR_MAIN_TYPES = [...NESTED_TYPES, 'ProductGrid', 'CollectionList', 'ImageWithText', 'FAQ', 'Testimonials', 'Gallery', 'Features', 'Stats', 'Tabs', 'Map'];
+const SIDEBAR_MAIN_TYPES = [...NESTED_TYPES, 'ProductGrid', 'FeaturedProduct', 'CollectionList', 'ImageWithText', 'FAQ', 'Testimonials', 'Gallery', 'Features', 'Stats', 'Tabs', 'Map'];
 
 const MAX_SECTIONS = 120; // counts blocks inside Columns/Row too: a Row page is many small elements
 const MAX_BYTES = 200_000;

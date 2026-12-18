@@ -6,7 +6,7 @@ export type AiRequest = { brief?: unknown; images?: { hero?: unknown; story?: un
 const SECTIONS = ['Hero', 'Banner', 'RichText', 'ImageWithText', 'Card', 'FAQ', 'Testimonials', 'Features', 'Stats', 'Countdown'];
 // assistant jobs: brief = the product name / the chat instruction, input = what the model needs besides it
 export const ASSIST = ['ProductDescription', 'PageEdit', 'Rewrite', 'Review'];
-const REWRITE_ACTIONS = ['shorter', 'formal', 'warm', 'english', 'personalize', 'seo'];
+const REWRITE_ACTIONS = ['shorter', 'formal', 'warm', 'english', 'personalize', 'seo', 'follow'];
 const MAX_INPUT = 30_000;
 
 const listed = { id: true, brief: true, status: true, error: true, createdAt: true, finishedAt: true } satisfies Prisma.AiJobSelect;

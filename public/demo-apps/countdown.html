@@ -1,8 +1,8 @@
 <!doctype html>
 <!-- Demo third-party app block for Hula ("Countdown Timer" by Demo Apps Co.).
-     Hula loads it in a sandboxed iframe with ?shop=<store>&heading=...&endsAt=YYYY-MM-DD&theme=dark|light
+     Hula loads it in a sandboxed iframe with ?shop=<store>&locale=vi|en&heading=...&endsAt=YYYY-MM-DD&theme=dark|light
      and listens for { type: 'hula:resize', height } to size the frame. -->
-<html lang="en">
+<html lang="vi">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -27,19 +27,26 @@
 </div>
 <script>
   const q = new URLSearchParams(location.search)
+  // texts follow the shop's language; the default heading counts as ours, a heading the merchant typed is shown as is
+  const vi = q.get('locale') !== 'en'
+  document.documentElement.lang = vi ? 'vi' : 'en'
+  const T = vi
+    ? { heading: 'Khuyến mãi kết thúc sau', units: ['Ngày', 'Giờ', 'Phút', 'Giây'], unset: 'Chưa đặt ngày kết thúc', ended: 'Chương trình đã kết thúc' }
+    : { heading: 'Sale ends in', units: ['Days', 'Hours', 'Min', 'Sec'], unset: 'Set an end date', ended: 'This offer has ended' }
   const box = document.getElementById('box')
   box.className = 'box ' + (q.get('theme') === 'light' ? 'light' : 'dark')
-  document.getElementById('heading').textContent = q.get('heading') || 'Sale ends in'
+  const heading = q.get('heading')
+  document.getElementById('heading').textContent = !heading || heading === 'Sale ends in' ? T.heading : heading
   // end of the given day, local time
   const end = new Date((q.get('endsAt') || '') + 'T23:59:59')
   const units = document.getElementById('units')
   function tick() {
     const left = end - Date.now()
     if (!(left > 0)) {
-      units.innerHTML = '<div class="done">' + (isNaN(end) ? 'Set an end date' : 'This offer has ended') + '</div>'
+      units.innerHTML = '<div class="done">' + (isNaN(end) ? T.unset : T.ended) + '</div>'
       return
     }
-    const parts = [['Days', 86400000], ['Hours', 3600000], ['Min', 60000], ['Sec', 1000]]
+    const parts = [[T.units[0], 86400000], [T.units[1], 3600000], [T.units[2], 60000], [T.units[3], 1000]]
     let rest = left
     units.innerHTML = parts.map(([label, ms]) => {
       const n = Math.floor(rest / ms); rest -= n * ms

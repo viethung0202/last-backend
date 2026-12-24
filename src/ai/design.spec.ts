@@ -117,6 +117,8 @@ describe('AI page design rules', () => {
     expect(isEnglish('Shop Mộc Coffee. Moc Coffee: single-origin Arabica from Cau Dat, roasted every Monday.')).toBe(true);
     expect(isEnglish('Summer sale 20% off all dresses')).toBe(true);
     expect(isEnglish('Shop Mộc Coffee. Cà phê hạt Cầu Đất rang mộc ở Đà Lạt')).toBe(false);
+    expect(isEnglish('Make it look luxury but also very playful.')).toBe(true);
+    expect(isEnglish('tiem banh nha lam o ha noi, banh mi sourdough')).toBe(false);
   });
 
   it('titles a product grid after its collection when the AI title names something else', () => {

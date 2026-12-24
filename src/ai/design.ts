@@ -118,7 +118,7 @@ const SECTION_LOOK: Record<string, Record<string, string>> = {
 export function isEnglish(brief: string) {
   const words = brief.toLowerCase().match(/[\p{L}\d]+/gu) ?? [];
   const marked = words.filter((w) => /[ăâđêôơưàáạảãèéẹẻẽìíịỉĩòóọỏõùúụủũỳýỵỷỹ]/.test(w)).length;
-  const hits = new Set(words.filter((w) => /^(the|and|for|with|our|we|to|of|is|in|from|every|your|you|this|that|are|at|by|shop|store|sale|off|free|over|home|page)$/.test(w))).size;
+  const hits = new Set(words.filter((w) => /^(the|and|for|with|our|we|to|of|is|in|from|every|your|you|this|that|are|at|by|shop|store|sale|off|free|over|home|page|please|need|want|should|a|make|look|also|very|called|brand|small|product|products|homepage|section|three)$/.test(w))).size;
   return (hits >= 3 && marked < words.length * 0.2) || (hits >= 2 && marked === 0);
 }
 

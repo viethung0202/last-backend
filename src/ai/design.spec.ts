@@ -1,4 +1,4 @@
-import { designFullPage, dropCatalogLinks, fixCollectionLinks, libraryPhotos, polish, referencePhotos, shopKind } from './design';
+import { designFullPage, dropCatalogLinks, isEnglish, matchGridTitles, fixCollectionLinks, libraryPhotos, polish, referencePhotos, shopKind } from './design';
 
 describe('AI page design rules', () => {
   it('finds the kind of shop by whole words, most hits wins', () => {
@@ -113,13 +113,33 @@ describe('AI page design rules', () => {
     expect(page.content.find((s) => s.type === 'Gallery')?.props.title).toBe('Khoảnh khắc ở Tiệm Trà Sen');
   });
 
+  it('tells an English brief from a Vietnamese one despite the shop prefix', () => {
+    expect(isEnglish('Shop Mộc Coffee. Moc Coffee: single-origin Arabica from Cau Dat, roasted every Monday.')).toBe(true);
+    expect(isEnglish('Summer sale 20% off all dresses')).toBe(true);
+    expect(isEnglish('Shop Mộc Coffee. Cà phê hạt Cầu Đất rang mộc ở Đà Lạt')).toBe(false);
+  });
+
+  it('titles a product grid after its collection when the AI title names something else', () => {
+    const cols = [{ slug: 'qu-t-ng', name: 'Quà tặng' }, { slug: 'tra', name: 'Trà' }];
+    const blocks = [
+      { type: 'ProductGrid', props: { title: 'Cà phê túi lọc', collection: 'qu-t-ng' } },
+      { type: 'ProductGrid', props: { title: 'Sản phẩm trà', collection: 'tra' } },
+      { type: 'ProductGrid', props: { title: 'Bán chạy', collection: 'all' } },
+    ];
+    matchGridTitles(blocks, cols, false);
+    expect(blocks.map((b) => b.props.title)).toEqual(['Quà tặng', 'Sản phẩm trà', 'Bán chạy']);
+  });
+
   it('clears links into the catalogue for a store without products', () => {
     const blocks = [
       { props: { buttonLabel: 'Đặt bánh', buttonLink: '#/collections/all', link: '#/pages/lien-he' } },
       { props: { c1: [{ type: 'Button', props: { buttonLink: '#/collections/banh' } }] } },
     ];
     dropCatalogLinks(blocks);
-    expect(blocks[0].props).toEqual({ buttonLabel: 'Đặt bánh', buttonLink: '', link: '#/pages/lien-he' });
-    expect((blocks[1].props.c1 as Array<{ props: unknown }>)[0].props).toEqual({ buttonLink: '' });
+    expect(blocks[0].props).toEqual({ buttonLabel: '', buttonLink: '', link: '#/pages/lien-he' });
+    expect(blocks[1].props.c1).toEqual([]);
+    const page = [{ props: { id: 'ai-final-row', c1: [{ type: 'Heading', props: {} }, { type: 'Button', props: { buttonLink: '#/collections/all' } }] } }];
+    dropCatalogLinks(page);
+    expect(page).toEqual([]); // the CTA band lost its only button
   });
 });

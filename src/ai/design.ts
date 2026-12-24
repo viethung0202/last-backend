@@ -113,8 +113,18 @@ const SECTION_LOOK: Record<string, Record<string, string>> = {
   CollectionList: { animation: 'fade' },
 };
 
+// same rule as the AI service (postprocess.is_english): English words and few marked words, so the "Shop Mộc Coffee."
+// prefix or a Vietnamese place name does not turn an English brief Vietnamese
+export function isEnglish(brief: string) {
+  const words = brief.toLowerCase().match(/[\p{L}\d]+/gu) ?? [];
+  const marked = words.filter((w) => /[ăâđêôơưàáạảãèéẹẻẽìíịỉĩòóọỏõùúụủũỳýỵỷỹ]/.test(w)).length;
+  const hits = new Set(words.filter((w) => /^(the|and|for|with|our|we|to|of|is|in|from|every|your|you|this|that|are|at|by|shop|store|sale|off|free|over|home|page)$/.test(w))).size;
+  return (hits >= 3 && marked < words.length * 0.2) || (hits >= 2 && marked === 0);
+}
+
 export function designFullPage(page: Page, brief: string, shop: string, plan: PageDesignPlan, images: Record<string, string> = {}) {
   const kind = shopKind(`${shop} ${brief}`);
+  const en = isEnglish(brief); // fallback texts in the brief's language
   const media = referencePhotos(kind, brief);
   const palette = plan.palette && PAGE_LOOKS[plan.palette] ? plan.palette : kind === 'coffee' || kind === 'tea' ? 'warm' : String(page.root?.props?.palette ?? 'default');
   const look = PAGE_LOOKS[palette] ?? PAGE_LOOKS.default;
@@ -159,7 +169,7 @@ export function designFullPage(page: Page, brief: string, shop: string, plan: Pa
   }
   let galleryTitle = typeof plan.galleryTitle === 'string' ? plan.galleryTitle.trim().slice(0, 100) : '';
   // the plan sometimes reuses the product grid's title ("Bộ sưu tập mùa hè 2027" twice in a row)
-  if (galleryTitle && page.content.some((s) => String(s.props.title ?? '').trim().toLowerCase() === galleryTitle.toLowerCase())) galleryTitle = `Khoảnh khắc ở ${shop}`;
+  if (galleryTitle && page.content.some((s) => String(s.props.title ?? '').trim().toLowerCase() === galleryTitle.toLowerCase())) galleryTitle = en ? `Moments at ${shop}` : `Khoảnh khắc ở ${shop}`;
   if (galleryTitle && !page.content.some((s) => s.type === 'Gallery')) {
     const gallery = { type: 'Gallery', props: {
       id: 'ai-gallery', title: galleryTitle, columns: 4, style: { background: 'surface', animation: 'fade' },
@@ -173,7 +183,7 @@ export function designFullPage(page: Page, brief: string, shop: string, plan: Pa
     id: 'ai-final-row', columns: 1, ratio: 'equal', valign: 'center', mobileColumns: 1, mobileOrder: 'normal',
     c1: [
       { type: 'Heading', props: { id: 'ai-final-heading', text: ctaTitle, size: 'large', align: 'center' } },
-      { type: 'Button', props: { id: 'ai-final-button', buttonLabel: String(plan.ctaLabel || 'Khám phá sản phẩm').slice(0, 80), buttonLink: '#/collections/all', variant: 'solid', align: 'center' } },
+      { type: 'Button', props: { id: 'ai-final-button', buttonLabel: String(plan.ctaLabel || (en ? 'Shop now' : 'Khám phá sản phẩm')).slice(0, 80), buttonLink: '#/collections/all', variant: 'solid', align: 'center' } },
     ], c2: [], c3: [], c4: [], style: { background: 'accent', spaceTop: 'large', spaceBottom: 'large', animation: 'slide-up' },
   } });
   // the hand-made Mùa sen page's look per block; with effects off only the layout parts stay
@@ -224,13 +234,38 @@ export function fixCollectionLinks(blocks: Array<{ props: Record<string, unknown
 
 // A store with no products: every link into the catalogue would open an empty list, so links are cleared (the
 // storefront hides a button that has no link).
-export function dropCatalogLinks(blocks: Array<{ props: Record<string, unknown> }>) {
+// shop with no products: a button into an empty catalogue goes nowhere. Its label goes with the link (a hidden button
+// left "Xem bánh hôm nay" in the fields panel) and a Button block with only that link is removed.
+// "Cà phê túi lọc" over the products of "Quà tặng": a grid titled with a product type the collection does not hold.
+// A title sharing no word with its collection's name becomes that name (English pages keep theirs: the names are Vietnamese).
+export function matchGridTitles(blocks: Array<{ type?: string; props: Record<string, unknown> }>, collections: Array<{ slug: string; name: string }>, english: boolean) {
+  if (english) return;
+  const words = (t: string) => new Set(t.toLowerCase().normalize('NFC').match(/[\p{L}\d]+/gu) ?? []);
+  for (const b of blocks) {
+    const col = collections.find((c) => c.slug === b.props.collection);
+    if (b.type !== 'ProductGrid' || !col || typeof b.props.title !== 'string') continue;
+    const name = words(col.name);
+    if (![...words(b.props.title)].some((w) => name.has(w))) b.props.title = col.name;
+  }
+}
+
+export function dropCatalogLinks(blocks: Array<{ type?: string; props: Record<string, unknown> }>) {
+  const toCatalog = (v: unknown) => typeof v === 'string' && v.startsWith('#/collections/');
   for (const { props } of blocks) {
     for (const [key, value] of Object.entries(props)) {
-      if (/link$/i.test(key) && typeof value === 'string' && value.startsWith('#/collections/')) props[key] = '';
-      else if (Array.isArray(value)) dropCatalogLinks(value.filter((v) => v && typeof v === 'object' && 'props' in v));
+      if (/link$/i.test(key) && toCatalog(value)) {
+        props[key] = '';
+        const label = key.replace(/Link$/, 'Label');
+        if (label !== key && label in props) props[label] = '';
+      } else if (Array.isArray(value) && value.some((v) => v && typeof v === 'object' && 'props' in v)) {
+        props[key] = value.filter((b) => !(b.type === 'Button' && toCatalog(b.props?.buttonLink)));
+        dropCatalogLinks(props[key] as Array<{ type?: string; props: Record<string, unknown> }>);
+      }
     }
   }
+  // the closing call-to-action band is a heading + its button: without the button it asks and offers nothing
+  const cta = blocks.findIndex((b) => b.props.id === 'ai-final-row');
+  if (cta >= 0 && !JSON.stringify(blocks[cta].props).includes('"Button"')) blocks.splice(cta, 1);
 }
 
 export function polish(page: Page) {

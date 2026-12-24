@@ -3,7 +3,7 @@ import { AiJobStatus, Prisma } from '@prisma/client';
 import { PageService } from '../page/page.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ASSIST, REFERENCE_PREFIX } from './ai.service';
-import { AI_LOOKS, dropCatalogLinks, fixCollectionLinks, designFullPage, libraryPhotos, PageDesignPlan, polish, referencePhotos, shopKind } from './design';
+import { AI_LOOKS, dropCatalogLinks, fixCollectionLinks, isEnglish, matchGridTitles, designFullPage, libraryPhotos, PageDesignPlan, polish, referencePhotos, shopKind } from './design';
 
 type Job = { id: string; storeId: string | null; brief: string; images: Prisma.JsonValue; input: Prisma.JsonValue; templateName: string | null; section: string | null };
 
@@ -134,6 +134,7 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
     // never trust another service's output: our own validator has the final say before anything is stored
     const page = this.pages.parseData(body.page) as unknown as Parameters<typeof polish>[0];
     fixCollectionLinks(page.content, collections.map((c) => c.slug));
+    matchGridTitles(page.content, collections, isEnglish(brief));
     // a store without products would show "No products in this collection yet." on its live page
     const noProducts = job.storeId && !(await this.prisma.product.count({ where: { storeId: job.storeId, status: 'ACTIVE' }, take: 1 }));
     if (noProducts) page.content = page.content.filter((s) => s.type !== 'ProductGrid' && s.type !== 'CollectionList');

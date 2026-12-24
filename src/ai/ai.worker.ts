@@ -2,8 +2,8 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { AiJobStatus, Prisma } from '@prisma/client';
 import { PageService } from '../page/page.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { ASSIST } from './ai.service';
-import { libraryPhotos, polish, shopKind } from './design';
+import { ASSIST, REFERENCE_PREFIX } from './ai.service';
+import { AI_LOOKS, dropCatalogLinks, fixCollectionLinks, designFullPage, libraryPhotos, PageDesignPlan, polish, referencePhotos, shopKind } from './design';
 
 type Job = { id: string; storeId: string | null; brief: string; images: Prisma.JsonValue; input: Prisma.JsonValue; templateName: string | null; section: string | null };
 
@@ -58,10 +58,10 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  // A crash mid-job leaves it RUNNING forever; give up on it after twice the AI timeout.
+  // A crash mid-job leaves it RUNNING forever; give up on it after three AI timeouts (an image job makes two calls).
   private failStuck() {
     return this.prisma.aiJob.updateMany({
-      where: { status: AiJobStatus.RUNNING, startedAt: { lt: new Date(Date.now() - 2 * timeoutMs()) } },
+      where: { status: AiJobStatus.RUNNING, startedAt: { lt: new Date(Date.now() - 3 * timeoutMs()) } },
       data: { status: AiJobStatus.FAILED, error: 'Timed out', finishedAt: new Date() },
     });
   }
@@ -102,13 +102,20 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
       : [];
     // the model was trained on briefs that name the shop; a short brief without it makes the model invent a name
     const store = job.storeId ? await this.prisma.store.findUnique({ where: { id: job.storeId }, select: { name: true } }) : null;
-    const brief = store && !job.brief.toLowerCase().includes(store.name.toLowerCase()) ? `Shop ${store.name}. ${job.brief}`.slice(0, 2000) : job.brief; // ai-service caps briefs at 2000
+    const referencePage = (job.input as { referencePage?: { storeSlug: string; pageSlug: string } } | null)?.referencePage;
+    if (referencePage && job.storeId && store) return this.adaptReference(job, referencePage, store.name, collections);
+    const { reference, ...images } = (job.images ?? {}) as Record<string, string>;
+    // image -> page: the vision model reads the reference image into a brief and a section order first
+    const read = reference ? await this.readImage(reference, job.brief.slice(REFERENCE_PREFIX.length)) : null;
+    const asked = read?.brief ?? job.brief;
+    if (read) job = { ...job, brief: read.brief }; // photos are picked by the shop kind the image showed
+    const brief = store && !asked.toLowerCase().includes(store.name.toLowerCase()) ? `Shop ${store.name}. ${asked}`.slice(0, 2000) : asked; // ai-service caps briefs at 2000
     let res: Response;
     try {
       // a section job (page editor "Rewrite / Create with AI") asks for that one section: a few seconds, not a page.
       // A Card has no model section of its own: its copy comes from an ImageWithText (the editor maps the props).
       const type = job.section === 'Card' ? 'ImageWithText' : job.section;
-      const body = { brief, collections, images: job.images ?? {}, ...(type ? { type } : {}) };
+      const body = { brief, collections, images, ...(type ? { type } : {}), ...(read ? { layout: read.layout } : {}) };
       // a whole page streams its sections as they are written (an older ai-service ignores `stream`, answers JSON)
       res = await post(type ? 'generate-section' : 'generate', type ? body : { ...body, stream: true });
       // an older ai-service (e.g. a Colab still running an old ai.zip) has no /generate-section: write the whole page,
@@ -119,15 +126,117 @@ export class AiWorker implements OnModuleInit, OnModuleDestroy {
       throw new Error('The AI service did not answer in time. Try again later.');
     }
     const streamed = res.ok && (res.headers.get('content-type') ?? '').includes('ndjson');
-    const body = (streamed ? await this.readStream(job, res) : await res.json().catch(() => null)) as { page?: unknown; detail?: { message?: string; errors?: string[] } | string } | null;
+    const body = (streamed ? await this.readStream(job, res) : await res.json().catch(() => null)) as { page?: unknown; backend?: string; detail?: { message?: string; errors?: string[] } | string } | null;
     if (!res.ok || !body?.page) {
       const detail = typeof body?.detail === 'object' ? body.detail : undefined;
       throw new Error(detail?.message ? `${detail.message}${detail.errors?.[0] ? `: ${detail.errors[0]}` : ''}` : `The AI service answered HTTP ${res.status}`);
     }
     // never trust another service's output: our own validator has the final say before anything is stored
     const page = this.pages.parseData(body.page) as unknown as Parameters<typeof polish>[0];
+    fixCollectionLinks(page.content, collections.map((c) => c.slug));
+    // a store without products would show "No products in this collection yet." on its live page
+    const noProducts = job.storeId && !(await this.prisma.product.count({ where: { storeId: job.storeId, status: 'ACTIVE' }, take: 1 }));
+    if (noProducts) page.content = page.content.filter((s) => s.type !== 'ProductGrid' && s.type !== 'CollectionList');
     await this.dress(job, page);
+    if (!job.section && body.backend === 'gemini' && store) {
+      const plan = await this.designPlan(brief, store.name, page);
+      const look = AI_LOOKS[String((job.input as { look?: unknown } | null)?.look ?? '')];
+      if (look) Object.assign(plan, look); // the card the user picked wins over Gemini's choice
+      designFullPage(page, brief, store.name, plan, (job.images ?? {}) as Record<string, string>);
+      if (noProducts) dropCatalogLinks(page.content); // after the design adds its own buttons to all products
+      return this.pages.parseData(page);
+    }
+    // the page editor skips its "follow the brief" rewrite when the section came from Gemini (it already follows it)
+    if (noProducts) dropCatalogLinks(page.content);
+    if (job.section) return { ...page, backend: body.backend ?? '' } as unknown as Prisma.InputJsonObject;
     return page as unknown as Prisma.InputJsonObject;
+  }
+
+  private async designPlan(brief: string, shop: string, page: Parameters<typeof polish>[0]): Promise<PageDesignPlan> {
+    const outline = page.content.map((s) => ({ type: s.type, text: String(s.props.title || s.props.heading || s.props.text || '').slice(0, 200) }));
+    try {
+      const res = await post('design-plan', { brief, shop, outline });
+      const body = (await res.json().catch(() => null)) as { plan?: PageDesignPlan } | null;
+      if (res.ok && body?.plan) return body.plan;
+    } catch (e) {
+      this.log.warn(`AI design plan failed: ${(e as Error).message}`);
+    }
+    return { background: 'photo', effects: 'on', storyLayout: 'row', galleryTitle: `Khám phá ${shop}`, ctaTitle: `Khám phá ${shop}` };
+  }
+
+  private async readImage(image: string, note: string): Promise<{ brief: string; layout: string[] }> {
+    let res: Response;
+    try {
+      res = await post('describe-image', { image, note });
+    } catch (e) {
+      this.log.warn(`AI image request failed: ${(e as Error).message}`);
+      throw new Error('The AI service did not answer in time. Try again later.');
+    }
+    const body = (await res.json().catch(() => null)) as { brief?: unknown; layout?: unknown; detail?: { message?: string } } | null;
+    if (!res.ok || typeof body?.brief !== 'string' || !Array.isArray(body.layout)) {
+      throw new Error(body?.detail?.message ?? `The AI service answered HTTP ${res.status}`);
+    }
+    return { brief: body.brief, layout: body.layout.filter((x): x is string => typeof x === 'string').slice(0, 12) };
+  }
+
+  private async adaptReference(job: Job, reference: { storeSlug: string; pageSlug: string }, shop: string, collections: Array<{ slug: string; name: string }>): Promise<Prisma.InputJsonObject> {
+    const source = await this.prisma.store.findUnique({ where: { slug: reference.storeSlug }, select: { id: true, name: true } });
+    if (!source) throw new Error('Reference page not found');
+    const published = await this.pages.published(source.id, reference.pageSlug).catch(() => null);
+    if (!published) throw new Error('Reference page must be published');
+    const products = await this.prisma.product.findMany({
+      where: { storeId: job.storeId!, status: 'ACTIVE' },
+      select: { id: true, name: true, images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } } },
+      take: 30,
+    });
+    const page = this.pages.parseData(published.data) as unknown as Parameters<typeof polish>[0];
+    const kind = shopKind([shop, job.brief, ...products.map((p) => p.name)].join(' '));
+    const media = referencePhotos(kind, job.brief);
+    const supplied = (job.images ?? {}) as Record<string, string>;
+    const heroImage = supplied.hero || media.hero;
+    const backgroundImage = supplied.background || media.background;
+    const storyImage = supplied.story || media.story;
+    let galleryIndex = 0;
+    let storyIndex = 0;
+    const nextGallery = () => media.gallery[galleryIndex++ % media.gallery.length] ?? media.story;
+    const collection = collections[0]?.slug ?? 'all';
+    const clean = (blocks: typeof page.content): typeof page.content => blocks
+      .filter((block) => !['Stats', 'Testimonials', 'Countdown', 'Map', 'Synced', 'SiteHeader', 'SiteFooter'].includes(block.type) && !block.type.startsWith('App__'))
+      .map((block) => {
+        const props = { ...block.props };
+        for (const [key, value] of Object.entries(props)) {
+          if (['c1', 'c2', 'c3', 'c4', 'main', 'side', 'items'].includes(key) && Array.isArray(value) && value.every((v) => v && typeof v === 'object' && 'type' in v)) {
+            props[key] = clean(value as typeof page.content);
+          } else if (key === 'images' && Array.isArray(value)) {
+            props[key] = value.map((item) => item && typeof item === 'object' ? { ...item, imageUrl: nextGallery() } : item);
+          } else if (key === 'imageUrl' || key === 'posterUrl') {
+            props[key] = block.type === 'Hero' ? heroImage : storyIndex++ === 0 ? storyImage : nextGallery();
+          } else if (['modelUrl', 'sceneUrl', 'splineUrl', 'videoUrl'].includes(key)) {
+            props[key] = '';
+          } else if (key === 'collection') {
+            props[key] = collection;
+          } else if (key === 'product') {
+            props[key] = products[0]?.id ?? '';
+          } else if (typeof value === 'string' && /(?:link|url)$/i.test(key)) {
+            props[key] = '#/collections/' + collection;
+          } else if (key === 'items' && Array.isArray(value)) {
+            props[key] = value.map((item) => item && typeof item === 'object' ? { ...item } : item);
+          }
+        }
+        return { ...block, props };
+      });
+    page.content = clean(page.content);
+    page.root = { props: { ...page.root?.props, bgImage: backgroundImage, bgOverlay: kind === 'coffee' ? 'strong' : page.root?.props?.bgOverlay, ogImage: heroImage, effects: 'on' } };
+    let res: Response;
+    try {
+      res = await post('adapt-page', { brief: job.brief, shop, sourceShop: source.name, page, collections, products: products.map((p) => p.name) });
+    } catch (e) {
+      this.log.warn(`AI reference request failed: ${(e as Error).message}`);
+      throw new Error('The AI service did not answer in time. Try again later.');
+    }
+    const body = (await res.json().catch(() => null)) as { page?: unknown; detail?: { message?: string } | string } | null;
+    if (!res.ok || !body?.page) throw new Error(typeof body?.detail === 'string' ? body.detail : body?.detail?.message ?? `The AI service answered HTTP ${res.status}`);
+    return this.pages.parseData(body.page);
   }
 
   // Assistant jobs: a product description, or chat edit ops the page editor applies (and validates) itself.

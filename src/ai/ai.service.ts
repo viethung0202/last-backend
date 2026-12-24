@@ -1,13 +1,16 @@
 import { BadRequestException, HttpException, HttpStatus, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { AiJobStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { AI_LOOKS } from './design';
 
-export type AiRequest = { brief?: unknown; images?: { hero?: unknown; story?: unknown }; section?: unknown; input?: unknown };
+export type AiRequest = { brief?: unknown; images?: { hero?: unknown; story?: unknown; background?: unknown; reference?: unknown }; referencePage?: { storeSlug?: unknown; pageSlug?: unknown }; section?: unknown; input?: unknown; look?: unknown };
 const SECTIONS = ['Hero', 'Banner', 'RichText', 'ImageWithText', 'Card', 'FAQ', 'Testimonials', 'Features', 'Stats', 'Countdown'];
 // assistant jobs: brief = the product name / the chat instruction, input = what the model needs besides it
 export const ASSIST = ['ProductDescription', 'PageEdit', 'Rewrite', 'Review'];
 const REWRITE_ACTIONS = ['shorter', 'formal', 'warm', 'english', 'personalize', 'seo', 'follow'];
 const MAX_INPUT = 30_000;
+// a job made from a reference image: its brief starts with this, the rest is the merchant's own note
+export const REFERENCE_PREFIX = 'Theo ảnh mẫu: ';
 
 const listed = { id: true, brief: true, status: true, error: true, createdAt: true, finishedAt: true } satisfies Prisma.AiJobSelect;
 
@@ -23,13 +26,18 @@ export class AiService {
   // storeId null = platform admin generating a template (no quota, no store collections).
   async create(storeId: string | null, input: AiRequest, templateName?: string) {
     if (!this.enabled()) throw new ServiceUnavailableException('AI generation is not configured');
-    const brief = typeof input.brief === 'string' ? input.brief.trim() : '';
+    let brief = typeof input.brief === 'string' ? input.brief.trim() : '';
     const assist = ASSIST.includes(input.section as string);
-    if (assist) {
+    // image -> page: the brief is written from the reference image (worker), the merchant's words are optional
+    const reference = !assist && !input.section && typeof input.images?.reference === 'string' && input.images.reference !== '';
+    if (reference) {
+      if (brief.length > 500) throw new BadRequestException('brief must be at most 500 characters');
+      brief = brief ? `${REFERENCE_PREFIX}${brief}` : REFERENCE_PREFIX.slice(0, -2);
+    } else if (assist) {
       if (brief.length < 2 || brief.length > 500) throw new BadRequestException('brief must be 2 to 500 characters');
     } else if (brief.length < 10 || brief.length > 2000) throw new BadRequestException('brief must be 10 to 2000 characters');
     const images: Record<string, string> = {};
-    for (const role of ['hero', 'story'] as const) {
+    for (const role of ['hero', 'story', 'background', 'reference'] as const) {
       const url = input.images?.[role];
       if (url === undefined || url === '') continue;
       if (typeof url !== 'string' || !/^https?:\/\/\S{1,500}$/i.test(url)) throw new BadRequestException(`images.${role} must be an http(s) URL`);
@@ -39,8 +47,22 @@ export class AiService {
     if (section !== null && !SECTIONS.includes(section as string) && !assist) {
       throw new BadRequestException(`section must be one of ${[...SECTIONS, ...ASSIST].join(', ')}`);
     }
-    const extra = assist ? this.parseInput(section as string, input.input) : undefined;
+    let extra = assist ? this.parseInput(section as string, input.input) : undefined;
+    if (input.referencePage !== undefined) {
+      if (assist || section || reference || !storeId) throw new BadRequestException('referencePage is only available for a whole store page');
+      if (!input.referencePage || typeof input.referencePage !== 'object') throw new BadRequestException('referencePage must be an object');
+      const { storeSlug, pageSlug } = input.referencePage;
+      const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+      if (typeof storeSlug !== 'string' || typeof pageSlug !== 'string' || !slug.test(storeSlug) || !slug.test(pageSlug)) {
+        throw new BadRequestException('referencePage needs valid storeSlug and pageSlug');
+      }
+      extra = { referencePage: { storeSlug, pageSlug } };
+    }
     if (storeId) await this.assertQuota(storeId, section !== null);
+    if (input.look !== undefined && input.look !== '') {
+      if (assist || section || typeof input.look !== 'string' || !Object.hasOwn(AI_LOOKS, input.look)) throw new BadRequestException(`look must be one of ${Object.keys(AI_LOOKS).join(', ')}`);
+      extra = { ...((extra ?? {}) as Record<string, Prisma.InputJsonValue>), look: input.look };
+    }
     return this.prisma.aiJob.create({ data: { storeId, brief, images, templateName, section: section as string | null, input: extra }, select: listed });
   }
 

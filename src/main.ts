@@ -20,6 +20,8 @@ class PrismaErrorFilter extends BaseExceptionFilter {
 }
 
 async function bootstrap() {
+  // without it every login token is signed with the public fallback 'dev-secret-change-me': anyone could forge one
+  if (!process.env.JWT_SECRET && process.env.NODE_ENV !== 'test') throw new Error('JWT_SECRET is not set (see .env.example)');
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   // demo third-party app blocks (public/demo-apps), see the App seeded in the app_blocks migration
   app.useStaticAssets(join(__dirname, '..', 'public'));

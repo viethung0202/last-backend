@@ -16,6 +16,7 @@ model User {
   email        String        @unique
   passwordHash String
   name         String
+  disabledAt   DateTime? // locked by the platform admin: no sign-in, every session rejected
   createdAt    DateTime      @default(now())
   memberships  StoreMember[]
 }

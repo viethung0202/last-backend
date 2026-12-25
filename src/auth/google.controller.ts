@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Logger, Post, Query, Req, Res } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Logger, Post, Query, Req, Res, UnauthorizedException } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { randomBytes } from 'crypto';
 import { hashPassword } from './password';
@@ -36,6 +36,7 @@ export class GoogleCallbackController {
     const link = readLink(body.code, 'admin-google');
     const user = await this.prisma.user.findUnique({ where: { id: link.sub } });
     if (!user) throw new BadRequestException('This link is invalid or has expired');
+    if (user.disabledAt) throw new UnauthorizedException('This account has been locked. Contact the platform.');
     const publicUser = { id: user.id, email: user.email, name: user.name };
     return { user: publicUser, token: this.tokens.sign({ ...publicUser, passwordHash: user.passwordHash }) };
   }

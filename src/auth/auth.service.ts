@@ -49,6 +49,7 @@ export class AuthService {
     if (!user || !verifyPassword(password, user.passwordHash)) {
       throw new UnauthorizedException('Invalid email or password');
     }
+    if (user.disabledAt) throw new UnauthorizedException('This account has been locked. Contact the platform.');
 
     const publicUser = { id: user.id, email: user.email, name: user.name };
     return { user: publicUser, token: this.tokens.sign({ ...publicUser, passwordHash: user.passwordHash }) };
@@ -76,6 +77,7 @@ export class AuthService {
     const user = await this.prisma.user.findUnique({ where: { id: link.sub } });
     // a used link no longer matches: the password hash it was issued for has changed
     if (!user || passwordFingerprint(user.passwordHash) !== link.ph) throw new BadRequestException('This link is invalid or has expired');
+    if (user.disabledAt) throw new UnauthorizedException('This account has been locked. Contact the platform.');
     // the new hash ends every session signed for the old one; this browser gets a fresh token
     const passwordHash = hashPassword(password);
     await this.prisma.user.update({ where: { id: user.id }, data: { passwordHash } });
